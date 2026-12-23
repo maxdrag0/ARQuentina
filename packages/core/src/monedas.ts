@@ -186,8 +186,20 @@ export interface MonedasDeObra {
 }
 
 /** Sin decimales en pantalla: en una obra nadie mira los centavos. */
+/*
+  Un monto, como se escribe.
+
+  El primer parámetro va en UNIDADES —pesos, dólares—, NO en centavos. Se
+  llamaba `monto` y eso ya costó un error: en el resto del código la plata se
+  maneja en centavos (`aCentavos`, `Centavos`), así que es natural pasarle
+  centavos y que todo salga cien veces más grande. `Centavos` es un alias de
+  `number`, así que TypeScript no lo puede atajar; el nombre sí.
+
+  Lo que sale de la base ya viene en unidades: `numeric(16,2)` leído con
+  `Number()` da 385400, que es lo que esta función quiere.
+*/
 export function formatear(
-  monto: number,
+  enUnidades: number,
   codigo: string,
   obra: Pick<MonedasDeObra, 'pais'>,
   opciones: { conDecimales?: boolean } = {},
@@ -199,7 +211,7 @@ export function formatear(
     currency: codigo,
     minimumFractionDigits: decimales,
     maximumFractionDigits: decimales,
-  }).format(monto);
+  }).format(enUnidades);
   // Intl mete un espacio duro entre el símbolo y el número; en la planilla molesta.
   return texto.replace(/\u00a0/g, '');
 }

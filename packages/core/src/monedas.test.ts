@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DECIMALES_MAXIMOS,
+  deCentavos,
   diaEn,
   MONEDAS,
   aCentavos,
@@ -407,5 +408,24 @@ describe('qué día es, para quien está en la obra', () => {
         new Intl.DateTimeFormat('en-CA', { timeZone: pais.zona }).format(new Date()),
       ).not.toThrow();
     }
+  });
+});
+
+describe('en qué unidad habla formatear', () => {
+  /*
+    Fijado porque ya me equivoqué una vez: el resto del código maneja la plata
+    en centavos, así que pasarle centavos a esto es el error natural, y sale
+    cien veces más grande sin que nada se queje.
+  */
+  it('recibe UNIDADES, no centavos', () => {
+    expect(formatear(1000, 'ARS', { pais: 'AR' })).toBe('$1.000');
+    expect(formatear(385400, 'ARS', { pais: 'AR' })).toBe('$385.400');
+    // Si recibiera centavos, 385400 tendría que dar $3.854.
+    expect(formatear(385400, 'ARS', { pais: 'AR' })).not.toBe('$3.854');
+  });
+
+  it('encadena con deCentavos, que es el camino correcto desde centavos', () => {
+    const centavos = aCentavos('385400,00', 'ARS');
+    expect(formatear(deCentavos(centavos, 'ARS'), 'ARS', { pais: 'AR' })).toBe('$385.400');
   });
 });

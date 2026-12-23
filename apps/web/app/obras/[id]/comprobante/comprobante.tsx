@@ -233,7 +233,7 @@ function Revision({
                 <span className="min-w-0">{r.descripcion}</span>
                 {r.importe !== null && (
                   <span className="shrink-0 font-mono tabular-nums">
-                    {formatear(Math.round(r.importe * 100), egreso.moneda, { pais })}
+                    {formatear(r.importe, egreso.moneda, { pais })}
                   </span>
                 )}
               </li>

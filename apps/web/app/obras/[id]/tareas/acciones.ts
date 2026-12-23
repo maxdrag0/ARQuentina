@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import {
   NoEsAdministrador,
+  RubroAjeno,
   agregarTareas,
   eliminarTarea,
   marcarTarea,
@@ -78,6 +79,12 @@ export async function agregar(_previo: Resultado, datos: FormData): Promise<Resu
     await agregarTareas(obraId, quien.usuarioId, [{ descripcion, rubroId }]);
   } catch (e) {
     if (e instanceof NoEsAdministrador) return { error: e.message };
+    /*
+      El rubro viene del formulario, así que puede llegar cruzado desde otra
+      obra. Sin este catch la pantalla se cae al error boundary en vez de
+      decirlo: el rechazo ya está, lo que faltaba era contarlo.
+    */
+    if (e instanceof RubroAjeno) return { error: e.message };
     throw e;
   }
 
