@@ -6,4 +6,5 @@ export * from './obra';
 export * from './rubros';
 export * from './unidades';
 export * from './comprobante';
+export * from './fotos';
 export * from './importar';

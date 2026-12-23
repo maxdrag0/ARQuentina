@@ -19,10 +19,18 @@ export class ImagenInvalida extends Error {
 /*
   Lo que manda un celular al sacar una foto o elegirla de la galería.
 
-  HEIC queda afuera a propósito: es lo que saca un iPhone por defecto, pero
-  Gemini no lo lee. El navegador lo convierte a JPEG al subirlo, así que lo que
-  llega acá ya viene convertido; si alguna vez llega un HEIC crudo, es mejor
-  decirlo claro que mandarlo y recibir un error que no se entiende.
+  HEIC está listado pero sin extensión, o sea que se reconoce para rechazarlo
+  con un mensaje que signifique algo. Gemini no lo lee.
+
+  En la práctica casi nunca llega. Desde un formulario web iOS lo convierte a
+  JPEG solo, y la web lo reprocesa igual antes de subirlo. Esto es la red de
+  seguridad para los caminos que no pasan por ahí: el bot de WhatsApp, la app
+  de Expo cuando exista, o alguien llamando a la API a mano.
+
+  La regla que hace que iOS convierta solo es NO ofrecer HEIC en el `accept`
+  del campo de archivo. Si se lo ofrece, macOS Safari deja de convertir y
+  Safari 17 les pone nombre .heic a archivos que son PNG o JPG. Eso vive en
+  `TIPOS_QUE_ACEPTAMOS`, en core, con su test.
 */
 export const FORMATOS_DE_IMAGEN: Readonly<Record<string, string>> = {
   'image/jpeg': 'jpg',
