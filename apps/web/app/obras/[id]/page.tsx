@@ -57,6 +57,16 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
         )}
       </header>
 
+      {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
+      {obra.esAdmin && (
+        <Link
+          href={`/obras/${obra.id}/movimiento`}
+          className="mt-6 inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+        >
+          Cargar un movimiento
+        </Link>
+      )}
+
       <Saldos obra={obra} />
       <Movimientos obra={obra} movimientos={movimientos} />
     </>

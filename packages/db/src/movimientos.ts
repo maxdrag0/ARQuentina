@@ -1,0 +1,112 @@
+import { sql } from './cliente';
+
+export interface Rubro {
+  id: string;
+  nombre: string;
+}
+
+/** Los rubros base más los propios de la obra, en el orden en que se muestran. */
+export async function rubrosPara(obraId: string): Promise<Rubro[]> {
+  const filas = await sql()`
+    select id, nombre from rubros
+     where obra_id is null or obra_id = ${obraId}
+     order by orden, nombre;
+  `;
+  return filas.map((f) => ({ id: f.id, nombre: f.nombre }));
+}
+
+export interface PataNueva {
+  moneda: string;
+  /** Decimal listo para Postgres, de `aDecimalSQL`. Negativo saca plata. */
+  monto: string;
+}
+
+export interface MovimientoNuevo {
+  obraId: string;
+  tipo: 'ingreso' | 'egreso' | 'cambio' | 'presupuesto';
+  fecha: string;
+  concepto: string;
+  rubroId: string | null;
+  /** Solo en los cambios. Decimal con dos lugares. */
+  cotizacion: string | null;
+  comprobante: string | null;
+  patas: PataNueva[];
+  creadoPor: string;
+}
+
+export class NoEsAdministrador extends Error {
+  constructor() {
+    super('Solo los administradores de la obra pueden cargar movimientos.');
+    this.name = 'NoEsAdministrador';
+  }
+}
+
+/*
+  Cargar un movimiento son dos o tres inserciones que entran juntas o no entran.
+  Media carga —el movimiento sin sus patas— sería un movimiento sin plata, y
+  los triggers de la base lo rechazan al cerrar la transacción de todos modos.
+
+  El permiso se chequea dos veces a propósito:
+
+  1. Una consulta aparte, para poder dar un mensaje que se entienda.
+  2. Un `where es_admin_efectivo(...)` adentro del insert, que es el que de
+     verdad manda. Si entre el chequeo y la escritura alguien pierde el rol
+     —baja de plan, lo sacan de la obra—, la inserción no mete ninguna fila,
+     las patas se quedan sin movimiento al que engancharse, la clave foránea
+     falla y la transacción entera se deshace. Que es lo correcto.
+*/
+export async function crearMovimiento(datos: MovimientoNuevo): Promise<string> {
+  const s = sql();
+
+  const permiso = await s`
+    select es_admin_efectivo(${datos.obraId}::uuid, ${datos.creadoPor}::uuid) as puede;
+  `;
+  if (!permiso[0]?.puede) throw new NoEsAdministrador();
+
+  const movId = crypto.randomUUID();
+
+  const consultas = [
+    s`
+      insert into movimientos (id, obra_id, tipo, fecha, concepto, rubro_id,
+                               cotizacion, comprobante, creado_por)
+        select ${movId}, ${datos.obraId}, ${datos.tipo}::tipo_mov,
+               ${datos.fecha}::date, ${datos.concepto}, ${datos.rubroId}::uuid,
+               ${datos.cotizacion}::numeric, ${datos.comprobante}, ${datos.creadoPor}
+         where es_admin_efectivo(${datos.obraId}::uuid, ${datos.creadoPor}::uuid);
+    `,
+    ...datos.patas.map(
+      (p) => s`
+        insert into movimiento_patas (movimiento_id, moneda, monto)
+          values (${movId}, ${p.moneda}, ${p.monto}::numeric);
+      `,
+    ),
+  ];
+
+  await s.transaction(consultas);
+  return movId;
+}
+
+/*
+  Anular, que no es borrar. La fila se queda con quién lo anuló y por qué, y la
+  pantalla lo muestra tachado. Los saldos lo dejan afuera.
+
+  El `and anulado_en is null` evita que una segunda anulación pise el motivo y
+  la fecha de la primera.
+*/
+export async function anularMovimiento(
+  movimientoId: string,
+  obraId: string,
+  usuarioId: string,
+  motivo: string,
+): Promise<boolean> {
+  const filas = await sql()`
+    update movimientos
+       set anulado_en = now(), anulado_por = ${usuarioId}, motivo_anulado = ${motivo}
+     where id = ${movimientoId}
+       and obra_id = ${obraId}
+       and anulado_en is null
+       and es_admin_efectivo(${obraId}::uuid, ${usuarioId}::uuid)
+    returning id;
+  `;
+  return filas.length > 0;
+}
