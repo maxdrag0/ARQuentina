@@ -296,23 +296,48 @@ export function aDecimalSQL(centavos: Centavos, moneda: string): string {
   formato de número configurados acá arriba. Agregar uno es agregarlo en
   `MONEDAS`, `MONEDA_POR_PAIS` y `LOCALE_POR_PAIS`, y recién ahí acá.
 */
-export const PAISES: ReadonlyArray<{ codigo: string; nombre: string }> = [
-  { codigo: 'AR', nombre: 'Argentina' },
-  { codigo: 'UY', nombre: 'Uruguay' },
-  { codigo: 'CL', nombre: 'Chile' },
-  { codigo: 'PY', nombre: 'Paraguay' },
-  { codigo: 'BO', nombre: 'Bolivia' },
-  { codigo: 'BR', nombre: 'Brasil' },
-  { codigo: 'PE', nombre: 'Perú' },
-  { codigo: 'CO', nombre: 'Colombia' },
-  { codigo: 'MX', nombre: 'México' },
-  { codigo: 'US', nombre: 'Estados Unidos' },
-  { codigo: 'ES', nombre: 'España' },
-  { codigo: 'IT', nombre: 'Italia' },
-  { codigo: 'FR', nombre: 'Francia' },
-  { codigo: 'DE', nombre: 'Alemania' },
-  { codigo: 'PT', nombre: 'Portugal' },
+export const PAISES: ReadonlyArray<{ codigo: string; nombre: string; zona: string }> = [
+  { codigo: 'AR', nombre: 'Argentina', zona: 'America/Argentina/Buenos_Aires' },
+  { codigo: 'UY', nombre: 'Uruguay', zona: 'America/Montevideo' },
+  { codigo: 'CL', nombre: 'Chile', zona: 'America/Santiago' },
+  { codigo: 'PY', nombre: 'Paraguay', zona: 'America/Asuncion' },
+  { codigo: 'BO', nombre: 'Bolivia', zona: 'America/La_Paz' },
+  /* Brasil y Estados Unidos tienen varias: va la de la ciudad más grande. */
+  { codigo: 'BR', nombre: 'Brasil', zona: 'America/Sao_Paulo' },
+  { codigo: 'PE', nombre: 'Perú', zona: 'America/Lima' },
+  { codigo: 'CO', nombre: 'Colombia', zona: 'America/Bogota' },
+  { codigo: 'MX', nombre: 'México', zona: 'America/Mexico_City' },
+  { codigo: 'US', nombre: 'Estados Unidos', zona: 'America/New_York' },
+  { codigo: 'ES', nombre: 'España', zona: 'Europe/Madrid' },
+  { codigo: 'IT', nombre: 'Italia', zona: 'Europe/Rome' },
+  { codigo: 'FR', nombre: 'Francia', zona: 'Europe/Paris' },
+  { codigo: 'DE', nombre: 'Alemania', zona: 'Europe/Berlin' },
+  { codigo: 'PT', nombre: 'Portugal', zona: 'Europe/Lisbon' },
 ];
+
+/*
+  Qué día es, para quien está en la obra.
+
+  Esto existe por un error que llegó hasta una pantalla: una tarea dada por
+  hecha a las 21:30 en Argentina se mostraba al día siguiente. El motivo es que
+  la base guarda `timestamptz` y `toISOString()` devuelve UTC, donde esas
+  21:30 ya son las 00:30 del día que viene.
+
+  No es un detalle de presentación. En una obra se discute "esto lo terminamos
+  el martes" y el registro tiene que decir martes.
+
+  'en-CA' no es un capricho: es el único locale común que formatea la fecha
+  como AAAA-MM-DD, que es justo lo que la base y el resto del código esperan.
+*/
+export function diaEn(momento: Date, pais: string): string {
+  const zona = PAISES.find((p) => p.codigo === pais)?.zona;
+  return new Intl.DateTimeFormat('en-CA', {
+    timeZone: zona ?? 'UTC',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(momento);
+}
 
 /*
   Una fecha de la base, como la lee alguien en Argentina.

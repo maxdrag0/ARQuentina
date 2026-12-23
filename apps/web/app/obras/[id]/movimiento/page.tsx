@@ -1,6 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
+import { diaEn } from '@arquentina/core';
 import { obraPara, rubrosPara } from '@arquentina/db';
 import { usuarioActual } from '@/lib/sesion';
 import { Formulario } from './formulario';
@@ -45,8 +46,16 @@ async function Contenido({
   }
 
   const rubros = await rubrosPara(id);
-  // La fecha de hoy en el huso de la obra importa poco acá; alcanza con el ISO.
-  const hoy = new Date().toISOString().slice(0, 10);
+  /*
+    Hoy, para quien está en la obra, no para UTC.
+
+    Antes decía que el huso "importaba poco acá". Importa: a las 21:30 en
+    Argentina, toISOString() ya devuelve mañana, así que el formulario venía con
+    la fecha del día siguiente puesta. Un gasto cargado de noche entraba al
+    libro con fecha equivocada, y nadie iba a notarlo hasta no poder cerrar el
+    mes contra el banco.
+  */
+  const hoy = diaEn(new Date(), obra.pais);
 
   return (
     <>

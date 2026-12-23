@@ -8,6 +8,7 @@ import {
   type MovimientoEnLista,
   type ObraConDetalle,
 } from '@arquentina/db';
+import { BOTON, Pestanias } from '@/components/ui';
 import { usuarioActual } from '@/lib/sesion';
 
 const NOMBRE_DEL_TIPO: Record<string, string> = {
@@ -57,14 +58,18 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
         )}
       </header>
 
+      <Pestanias obraId={obra.id} activa="obra" />
+
       {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
       {obra.esAdmin && (
-        <Link
-          href={`/obras/${obra.id}/movimiento`}
-          className="mt-6 inline-block rounded-md bg-neutral-900 px-5 py-3 text-sm font-medium text-white sm:py-2 dark:bg-white dark:text-neutral-900"
-        >
-          Cargar un movimiento
-        </Link>
+        <div className="mt-6 flex flex-wrap gap-2">
+          <Link href={`/obras/${obra.id}/movimiento`} className={BOTON.principal}>
+            Cargar un movimiento
+          </Link>
+          <Link href={`/obras/${obra.id}/comprobante`} className={BOTON.secundario}>
+            Sacar foto a una factura
+          </Link>
+        </div>
       )}
 
       <Saldos obra={obra} />

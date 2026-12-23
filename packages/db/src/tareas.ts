@@ -1,5 +1,46 @@
+import type { OrigenDato } from '@arquentina/core';
 import { sql } from './cliente';
-import { NoEsAdministrador } from './errores';
+import { NoEsAdministrador, RubroAjeno } from './errores';
+
+/*
+  Que el id tenga forma de uuid se revisa acá, antes de la consulta.
+
+  La columna es `uuid`, así que Postgres castea el parámetro y revienta con
+  22P02 antes de llegar al `where`: un id inventado pero bien formado devolvía
+  false limpio, y uno mal formado tiraba excepción. Las acciones de servidor
+  solo miran el booleano, así que eso era un 500 en vez de "no pudimos cambiar
+  esa tarea" — y una acción de servidor es una dirección a la que cualquiera
+  puede escribir, no solo nuestra propia pantalla.
+*/
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+const esUuid = (x: string) => UUID.test(x);
+
+/*
+  Que el rubro sea de esta obra, o uno de los base.
+
+  La base solo exige que el rubro exista: `rubro_id uuid references rubros(id)`
+  no dice de qué obra. Eso dejaba pasar el rubro propio de una obra ajena, y la
+  obra terminaba mostrando en pantalla el nombre de un rubro que su gente no
+  tenía que ver nunca. El rubro llega del formulario, así que basta con mandar
+  otro id para cruzarlos.
+
+  Se revisa acá para poder decirlo con palabras, y un disparador en la base lo
+  revisa otra vez para que no dependa de que esta función esté bien escrita.
+*/
+async function revisarRubros(obraId: string, ids: ReadonlyArray<string | null>) {
+  const propios = [...new Set(ids.filter((x): x is string => x !== null))];
+  if (propios.length === 0) return;
+
+  if (propios.some((x) => !esUuid(x))) throw new RubroAjeno();
+
+  const validos = await sql()`
+    select id from rubros
+     where id = any(${propios}::uuid[])
+       and (obra_id is null or obra_id = ${obraId});
+  `;
+  if (validos.length !== propios.length) throw new RubroAjeno();
+}
+
 
 export interface Tarea {
   id: string;
@@ -55,9 +96,11 @@ export async function agregarTareas(
   obraId: string,
   usuarioId: string,
   tareas: ReadonlyArray<{ descripcion: string; rubroId: string | null }>,
-  origen: 'manual' | 'ia_texto' | 'ia_audio' = 'manual',
+  origen: OrigenDato = 'manual',
 ): Promise<number> {
   if (tareas.length === 0) return 0;
+
+  await revisarRubros(obraId, tareas.map((t) => t.rubroId));
 
   const desde = await proximoOrden('tareas', obraId);
 
@@ -88,6 +131,8 @@ export async function marcarTarea(
   usuarioId: string,
   hecha: boolean,
 ): Promise<boolean> {
+  if (!esUuid(tareaId) || !esUuid(obraId)) return false;
+
   const filas = await sql()`
     update tareas
        set hecha_en = ${hecha ? 'now()' : null}::timestamptz,
@@ -107,6 +152,8 @@ export async function eliminarTarea(
   obraId: string,
   usuarioId: string,
 ): Promise<boolean> {
+  if (!esUuid(tareaId) || !esUuid(obraId)) return false;
+
   const filas = await sql()`
     update tareas set eliminada_en = now()
      where id = ${tareaId} and obra_id = ${obraId} and eliminada_en is null
@@ -160,9 +207,11 @@ export async function agregarMateriales(
     cantidad: string | null;
     unidad: string | null;
   }>,
-  origen: 'manual' | 'ia_texto' | 'ia_audio' = 'manual',
+  origen: OrigenDato = 'manual',
 ): Promise<number> {
   if (materiales.length === 0) return 0;
+
+  await revisarRubros(obraId, materiales.map((m) => m.rubroId));
 
   const desde = await proximoOrden('materiales', obraId);
 
@@ -193,6 +242,8 @@ export async function marcarMaterial(
   usuarioId: string,
   comprado: boolean,
 ): Promise<boolean> {
+  if (!esUuid(materialId) || !esUuid(obraId)) return false;
+
   const filas = await sql()`
     update materiales
        set comprado_en = ${comprado ? 'now()' : null}::timestamptz
@@ -208,6 +259,8 @@ export async function eliminarMaterial(
   obraId: string,
   usuarioId: string,
 ): Promise<boolean> {
+  if (!esUuid(materialId) || !esUuid(obraId)) return false;
+
   const filas = await sql()`
     update materiales set eliminado_en = now()
      where id = ${materialId} and obra_id = ${obraId} and eliminado_en is null

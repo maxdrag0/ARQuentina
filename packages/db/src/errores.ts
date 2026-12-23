@@ -12,3 +12,17 @@ export class NoEsAdministrador extends Error {
     this.name = 'NoEsAdministrador';
   }
 }
+
+/*
+  Un rubro que no es de esta obra.
+
+  Pasa cuando el id del rubro viene cruzado desde otra obra. No es un error de
+  la persona que está cargando: es un id que no tendría que haber llegado, así
+  que el mensaje no la culpa ni le pide que arregle nada.
+*/
+export class RubroAjeno extends Error {
+  constructor() {
+    super('Ese rubro no es de esta obra. Elegí uno de la lista.');
+    this.name = 'RubroAjeno';
+  }
+}

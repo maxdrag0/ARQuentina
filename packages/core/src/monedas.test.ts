@@ -1,6 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   DECIMALES_MAXIMOS,
+  diaEn,
   MONEDAS,
   aCentavos,
   decimalesDe,
@@ -345,5 +346,66 @@ describe('las fechas', () => {
   it('lo que no es una fecha vuelve como vino, sin romper la pantalla', () => {
     expect(formatearFecha('')).toBe('');
     expect(formatearFecha('cuando sea')).toBe('cuando sea');
+  });
+});
+
+describe('qué día es, para quien está en la obra', () => {
+  /*
+    EL CASO QUE JUSTIFICA LA FUNCIÓN.
+
+    Una tarea dada por hecha a las 21:30 en Argentina es 00:30 UTC del día
+    siguiente. Con toISOString() la pantalla decía 24/12 y la tarea se había
+    terminado el 23. En una obra se discute "esto lo terminamos el martes": el
+    registro tiene que decir martes.
+  */
+  it('las nueve y media de la noche en Argentina siguen siendo hoy', () => {
+    // 23/12/2026 21:30 en Argentina = 24/12/2026 00:30 UTC.
+    const momento = new Date('2026-12-24T00:30:00Z');
+    expect(momento.toISOString().slice(0, 10)).toBe('2026-12-24');
+    expect(diaEn(momento, 'AR')).toBe('2026-12-23');
+  });
+
+  it('la medianoche justa ya es el día nuevo', () => {
+    // 24/12/2026 00:00 en Argentina = 03:00 UTC.
+    expect(diaEn(new Date('2026-12-24T03:00:00Z'), 'AR')).toBe('2026-12-24');
+    // Un minuto antes todavía es el 23.
+    expect(diaEn(new Date('2026-12-24T02:59:00Z'), 'AR')).toBe('2026-12-23');
+  });
+
+  it('del otro lado del mundo el día va para adelante', () => {
+    /*
+      A las 23:00 UTC, en España ya es el día siguiente. El error al revés del
+      de Argentina, y la misma función lo cubre.
+    */
+    const momento = new Date('2026-12-23T23:00:00Z');
+    expect(diaEn(momento, 'ES')).toBe('2026-12-24');
+    expect(diaEn(momento, 'AR')).toBe('2026-12-23');
+  });
+
+  it('devuelve siempre AAAA-MM-DD, que es lo que la base y formatearFecha esperan', () => {
+    for (const pais of PAISES) {
+      expect(diaEn(new Date('2026-07-04T15:00:00Z'), pais.codigo)).toMatch(/^\d{4}-\d{2}-\d{2}$/);
+    }
+  });
+
+  it('se puede encadenar con formatearFecha sin pasar por new Date(texto)', () => {
+    const dia = diaEn(new Date('2026-12-24T00:30:00Z'), 'AR');
+    expect(formatearFecha(dia)).toBe('23/12/2026');
+  });
+
+  /* Un país que no conocemos cae en UTC, no se rompe ni inventa una zona. */
+  it('un país desconocido no rompe', () => {
+    expect(diaEn(new Date('2026-12-24T00:30:00Z'), 'XX')).toBe('2026-12-24');
+    expect(diaEn(new Date('2026-12-24T00:30:00Z'), '')).toBe('2026-12-24');
+  });
+
+  it('todos los países de la lista tienen una zona que existe', () => {
+    for (const pais of PAISES) {
+      expect(pais.zona, pais.nombre).toMatch(/^[A-Z][A-Za-z]+\//);
+      // Si la zona no existiera, Intl tiraría RangeError.
+      expect(() =>
+        new Intl.DateTimeFormat('en-CA', { timeZone: pais.zona }).format(new Date()),
+      ).not.toThrow();
+    }
   });
 });

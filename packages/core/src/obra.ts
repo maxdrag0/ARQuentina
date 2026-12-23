@@ -256,3 +256,14 @@ export function avance(tareas: readonly Tarea[]): { hechas: number; total: numbe
     porcentaje: vivas.length === 0 ? null : Math.round((hechas / vivas.length) * 100),
   };
 }
+
+/*
+  De dónde salió un dato.
+
+  Los nombres son los del enum `origen_dato` de la base, y tienen que coincidir
+  exactamente. El código los tipaba como 'ia_texto' e 'ia_audio', que no existen
+  allá: compilaba, y cualquier carga por IA reventaba al tocar Postgres. Un
+  enum de SQL no lo puede atajar TypeScript, así que los nombres viven acá una
+  sola vez y los dos lados leen de la misma lista.
+*/
+export type OrigenDato = 'manual' | 'texto' | 'audio' | 'whatsapp' | 'foto';

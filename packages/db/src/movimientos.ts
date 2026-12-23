@@ -1,19 +1,32 @@
 import { sql } from './cliente';
 import { NoEsAdministrador } from './errores';
 
-export interface Rubro {
-  id: string;
-  nombre: string;
-}
+/*
+  El Rubro es el de core, no uno propio.
+
+  Había dos tipos con el mismo nombre y distinta forma —core con obraId y
+  orden, db sin ellos— y eso ya hizo fallar una pantalla: pasar los rubros de
+  la base a una función de core no compilaba, y el arreglo fácil habría sido
+  mapear en cada lugar. El tipo de core es el bueno: la base devuelve la fila
+  entera y no hay dos verdades sobre qué es un rubro.
+*/
+import type { Rubro } from '@arquentina/core';
+export type { Rubro };
 
 /** Los rubros base más los propios de la obra, en el orden en que se muestran. */
 export async function rubrosPara(obraId: string): Promise<Rubro[]> {
   const filas = await sql()`
-    select id, nombre from rubros
+    select id, obra_id, nombre, orden from rubros
      where obra_id is null or obra_id = ${obraId}
      order by orden, nombre;
   `;
-  return filas.map((f) => ({ id: f.id, nombre: f.nombre }));
+  return filas.map((f) => ({
+    id: f.id,
+    // null quiere decir que es uno de los base, que ven todas las obras.
+    obraId: f.obra_id,
+    nombre: f.nombre,
+    orden: f.orden,
+  }));
 }
 
 export interface PataNueva {
