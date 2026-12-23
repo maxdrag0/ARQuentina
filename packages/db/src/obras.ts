@@ -75,3 +75,87 @@ export async function obrasDe(usuarioId: string): Promise<ObraEnLista[]> {
     tareasHechas: f.tareas_hechas,
   }));
 }
+
+/** Cuántas obras administra de verdad, sin contar las suspendidas ni las archivadas. */
+export async function cuantasAdministra(usuarioId: string): Promise<number> {
+  const filas = await sql()`
+    select obras_administradas(${usuarioId}::uuid) as cuantas;
+  `;
+  return Number(filas[0]?.cuantas ?? 0);
+}
+
+export type TipoDeObra = 'refaccion' | 'obra_nueva' | 'edificio';
+
+export interface ObraNueva {
+  nombre: string;
+  tipo: TipoDeObra;
+  direccion: string;
+  ciudad: string;
+  pais: string;
+  monedaPrincipal: string;
+  monedaSecundaria: string | null;
+  /** Decimal listo para Postgres, de `aDecimalSQL`. Nulo si no cargó presupuesto. */
+  presupuestoPrincipal: string | null;
+  presupuestoSecundario: string | null;
+  creadaPor: string;
+}
+
+/*
+  Crear una obra son hasta cuatro inserciones que tienen que entrar juntas o no
+  entrar: la obra, quien la crea como administrador, y un movimiento de
+  presupuesto por cada moneda que haya cargado.
+
+  Si entrara la obra y fallara la membresía, quedaría una obra que nadie puede
+  tocar. Por eso va todo en una transacción.
+
+  Los id se generan acá y no en la base: así cada inserción ya sabe a qué se
+  engancha, sin tener que leer el resultado de la anterior.
+
+  Un presupuesto es un movimiento por moneda, no uno con dos patas: las dos
+  patas son solo para los cambios de moneda, y la base lo rechaza si no.
+*/
+export async function crearObra(datos: ObraNueva): Promise<string> {
+  const obraId = crypto.randomUUID();
+  const s = sql();
+
+  const consultas = [
+    s`
+      insert into obras (id, nombre, tipo, direccion, ciudad, pais,
+                         moneda_principal, moneda_secundaria, creada_por)
+        values (${obraId}, ${datos.nombre}, ${datos.tipo}::tipo_obra,
+                ${datos.direccion}, ${datos.ciudad}, ${datos.pais},
+                ${datos.monedaPrincipal}, ${datos.monedaSecundaria},
+                ${datos.creadaPor});
+    `,
+    s`
+      insert into obra_miembros (obra_id, usuario_id, rol, slot_tomado_en, invitado_por)
+        values (${obraId}, ${datos.creadaPor}, 'admin', now(), ${datos.creadaPor});
+    `,
+  ];
+
+  const presupuestos: Array<[string, string]> = [];
+  if (datos.presupuestoPrincipal) {
+    presupuestos.push([datos.monedaPrincipal, datos.presupuestoPrincipal]);
+  }
+  if (datos.monedaSecundaria && datos.presupuestoSecundario) {
+    presupuestos.push([datos.monedaSecundaria, datos.presupuestoSecundario]);
+  }
+
+  for (const [moneda, monto] of presupuestos) {
+    const movId = crypto.randomUUID();
+    consultas.push(
+      s`
+        insert into movimientos (id, obra_id, tipo, fecha, concepto, creado_por)
+          values (${movId}, ${obraId}, 'presupuesto', current_date,
+                  'Presupuesto inicial', ${datos.creadaPor});
+      `,
+      s`
+        insert into movimiento_patas (movimiento_id, moneda, monto)
+          values (${movId}, ${moneda}, ${monto}::numeric);
+      `,
+    );
+  }
+
+  await s.transaction(consultas);
+  return obraId;
+}

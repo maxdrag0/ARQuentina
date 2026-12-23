@@ -16,6 +16,8 @@ import {
   puedeQuitarMonedaSecundaria,
   puedeRegistrarCambio,
   type MonedasDeObra,
+  aDecimalSQL,
+  PAISES,
 } from './monedas';
 
 const casaPerez: MonedasDeObra = { principal: 'ARS', secundaria: 'USD', pais: 'AR' };
@@ -220,5 +222,79 @@ describe('nunca más de dos decimales', () => {
     for (const m of Object.values(MONEDAS)) {
       expect(m.decimales, m.codigo).toBeLessThanOrEqual(DECIMALES_MAXIMOS);
     }
+  });
+});
+
+describe('al escribirlo para la base', () => {
+  it('arma el decimal con dos lugares', () => {
+    expect(aDecimalSQL(1800000000, 'ARS')).toBe('18000000.00');
+    expect(aDecimalSQL(123, 'ARS')).toBe('1.23');
+    expect(aDecimalSQL(5, 'ARS')).toBe('0.05');
+  });
+
+  it('respeta el signo', () => {
+    expect(aDecimalSQL(-38540000, 'ARS')).toBe('-385400.00');
+    expect(aDecimalSQL(-5, 'ARS')).toBe('-0.05');
+  });
+
+  it('el cero es cero', () => {
+    expect(aDecimalSQL(0, 'ARS')).toBe('0.00');
+  });
+
+  /* El peso chileno y el guaraní no llevan decimales. */
+  it('una moneda sin decimales no inventa un punto', () => {
+    expect(aDecimalSQL(1500000, 'CLP')).toBe('1500000');
+    expect(aDecimalSQL(-200, 'PYG')).toBe('-200');
+  });
+
+  /*
+    Lo que esto existe para evitar: 0.1 + 0.2 da 0.30000000000000004 en
+    JavaScript, y un libro de plata que deriva de eso no cierra nunca.
+  */
+  it('no pasa por punto flotante', () => {
+    expect(aDecimalSQL(aCentavos('0,10', 'ARS') + aCentavos('0,20', 'ARS'), 'ARS'))
+      .toBe('0.30');
+  });
+
+  /* El entero seguro de JS son noventa billones de pesos. Avisa antes de mentir. */
+  it('rechaza lo que ya no es entero seguro', () => {
+    expect(() => aDecimalSQL(Number.MAX_SAFE_INTEGER + 2, 'ARS')).toThrow();
+    expect(() => aDecimalSQL(1.5, 'ARS')).toThrow();
+  });
+
+  it('vuelve de un monto escrito como lo escribe la gente', () => {
+    expect(aDecimalSQL(aCentavos('18.000.000', 'ARS'), 'ARS')).toBe('18000000.00');
+    expect(aDecimalSQL(aCentavos('1.234,56', 'ARS'), 'ARS')).toBe('1234.56');
+  });
+});
+
+describe('la lista de países', () => {
+  /*
+    Si un país aparece en la pantalla pero no tiene moneda configurada, la obra
+    se crea con la moneda equivocada y nadie se entera hasta que alguien mira
+    un saldo. Esto lo cruza contra lo que de verdad hay.
+  */
+  it('todos los que se ofrecen tienen moneda conocida', () => {
+    for (const p of PAISES) {
+      const moneda = monedaSugerida(p.codigo);
+      expect(MONEDAS[moneda], `${p.nombre} sugiere ${moneda}`).toBeDefined();
+    }
+  });
+
+  it('todos tienen cómo escribir los números', () => {
+    for (const p of PAISES) {
+      // Sin locale propio cae en es-AR, y los números de Brasil se verían mal.
+      expect(localeDeLaObra(p.codigo), p.nombre).not.toBe(
+        p.codigo === 'AR' ? '' : 'es-AR',
+      );
+    }
+  });
+
+  it('Argentina está y es la primera', () => {
+    expect(PAISES[0]?.codigo).toBe('AR');
+  });
+
+  it('no hay códigos repetidos', () => {
+    expect(new Set(PAISES.map((p) => p.codigo)).size).toBe(PAISES.length);
   });
 });

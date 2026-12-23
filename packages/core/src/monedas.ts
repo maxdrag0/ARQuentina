@@ -264,3 +264,52 @@ export function puedeQuitarMonedaSecundaria(seUso: boolean): Resultado {
     'Hay movimientos en esa moneda. Para sacarla habría que anular esos movimientos primero.',
   );
 }
+
+/*
+  De centavos al texto que entiende Postgres: "18000000.00".
+
+  Se arma con aritmética de enteros a propósito. `c / 100` da un flotante, y
+  `(0.1 + 0.2)` ya muestra por qué eso no se escribe en una columna de plata.
+  La división entera y el resto son exactos siempre.
+
+  Del otro lado la columna es `numeric`, que en Postgres es decimal exacto: el
+  número viaja como texto y llega sin perder nada.
+*/
+export function aDecimalSQL(centavos: Centavos, moneda: string): string {
+  if (!Number.isSafeInteger(centavos)) {
+    throw new Error(`${centavos} no es una cantidad entera de centavos.`);
+  }
+  const f = factor(moneda);
+  const signo = centavos < 0 ? '-' : '';
+  const abs = Math.abs(centavos);
+  const entero = Math.floor(abs / f);
+  if (f === 1) return `${signo}${entero}`;
+  const resto = abs % f;
+  const anchos = String(f).length - 1;
+  return `${signo}${entero}.${String(resto).padStart(anchos, '0')}`;
+}
+
+/*
+  Los países que la app ofrece hoy, con su nombre para mostrar.
+
+  No es una lista de los países del mundo: es la de los que tienen moneda y
+  formato de número configurados acá arriba. Agregar uno es agregarlo en
+  `MONEDAS`, `MONEDA_POR_PAIS` y `LOCALE_POR_PAIS`, y recién ahí acá.
+*/
+export const PAISES: ReadonlyArray<{ codigo: string; nombre: string }> = [
+  { codigo: 'AR', nombre: 'Argentina' },
+  { codigo: 'UY', nombre: 'Uruguay' },
+  { codigo: 'CL', nombre: 'Chile' },
+  { codigo: 'PY', nombre: 'Paraguay' },
+  { codigo: 'BO', nombre: 'Bolivia' },
+  { codigo: 'BR', nombre: 'Brasil' },
+  { codigo: 'PE', nombre: 'Perú' },
+  { codigo: 'CO', nombre: 'Colombia' },
+  { codigo: 'MX', nombre: 'México' },
+  { codigo: 'US', nombre: 'Estados Unidos' },
+  { codigo: 'ES', nombre: 'España' },
+  { codigo: 'IT', nombre: 'Italia' },
+  { codigo: 'FR', nombre: 'Francia' },
+  { codigo: 'DE', nombre: 'Alemania' },
+  { codigo: 'PT', nombre: 'Portugal' },
+];

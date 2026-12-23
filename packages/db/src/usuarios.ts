@@ -19,8 +19,10 @@ export interface Usuario {
   telefonoOk: boolean;
   oficio: string | null;
   plan: 'gratis' | 'pago';
-  planHasta: string | null;
+  planHasta: Date | null;
   tipoCuenta: 'normal' | 'cortesia';
+  /* Desde acá se cuenta el mes de prueba. */
+  creadoEn: Date;
 }
 
 export interface DatosDeClerk {
@@ -51,7 +53,7 @@ export async function sincronizarUsuario(datos: DatosDeClerk): Promise<Usuario> 
       set nombre = excluded.nombre,
           email  = excluded.email
     returning id, clerk_id, nombre, email, telefono, telefono_ok,
-              oficio, plan, plan_hasta, tipo_cuenta;
+              oficio, plan, plan_hasta, tipo_cuenta, creado_en;
   `;
   const f = filas[0];
   if (!f) throw new Error('No se pudo crear ni leer el usuario.');
@@ -64,7 +66,8 @@ export async function sincronizarUsuario(datos: DatosDeClerk): Promise<Usuario> 
     telefonoOk: f.telefono_ok,
     oficio: f.oficio,
     plan: f.plan,
-    planHasta: f.plan_hasta,
+    planHasta: f.plan_hasta ? new Date(f.plan_hasta) : null,
     tipoCuenta: f.tipo_cuenta,
+    creadoEn: new Date(f.creado_en),
   };
 }
