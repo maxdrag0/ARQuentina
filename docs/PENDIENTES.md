@@ -14,19 +14,19 @@ Dos listas que no se mezclan.
 | | Depende de | Estado |
 |---|---|---|
 | **Git en la raíz** | nada | `create-next-app` dejó un repo adentro de `apps/web` y la raíz no tiene ninguno. Está al revés: todo el proyecto va en un repo solo |
-| **Métodos de ingreso en Clerk** | nada | activar email y teléfono. El teléfono no es opcional: el bot identifica a la gente por el número |
+| **Clerk en castellano** | nada | la pantalla de registro está en inglés. Clerk se traduce, pero hay que hacerlo |
 | **Las rutas de la API** | nada | conectar `@arquentina/core` y la base con la web |
 | **Las pantallas** | nada | los mockups están; falta construirlas de verdad |
 | **El panel de soporte** | nada | reusar lo de `microservicios` y `lavadero-ecommerce` |
 | **Probar la transcripción de verdad** | clave de Groq | hoy está testeada contra un cliente falso |
-| **El webhook de WhatsApp** | número de prueba de Meta | lo único que no se puede empezar sin la cuenta |
+| **El webhook de WhatsApp** | número de prueba de Meta | **Max lo dejó para después (23/12/2026).** No se toca hasta que avise |
 
 ## Lo que depende de vos
 
 | | Para qué | Cuánto lleva |
 |---|---|---|
 | **Clave de Groq** | probar la transcripción con audio real | 2 minutos, gratis |
-| **Cuenta de Meta Business** | el número de prueba destraba el bot entero | es lo que más tarda, conviene arrancarlo ya |
+| **Cuenta de Meta Business** | el número de prueba destraba el bot entero | diferido por Max el 23/12/2026 |
 | **Cuenta de Vercel** | ver la web desde el celular | no urge, primero corre local |
 
 ### Decidido y andando
@@ -34,7 +34,7 @@ Dos listas que no se mezclan.
 | | |
 |---|---|
 | Base de datos | Neon, migrada. Las 34 comprobaciones del esquema pasan |
-| Autenticación | Clerk, aplicación `arquentina`, instancia de desarrollo |
+| Autenticación | Clerk, aplicación `arquentina`. Se registra con email + teléfono; el nombre de usuario se sacó el 23/12/2026 |
 | Dominio | `arquentina.com`, comprado en Porkbun el 23/12/2026 |
 | Transcripción | Groq con `whisper-large-v3-turbo`, detrás de una interfaz propia |
 | Sin señal | cargar un movimiento se encola en los dos planes; el modo offline completo es pago |
