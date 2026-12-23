@@ -11,15 +11,26 @@ Dos listas que no se mezclan.
 
 ## Lo que puedo hacer yo
 
-| | Depende de | Estado |
+En orden de lo que más destraba.
+
+| | Depende de | Por qué importa |
 |---|---|---|
-| **Git en la raíz** | nada | `create-next-app` dejó un repo adentro de `apps/web` y la raíz no tiene ninguno. Está al revés: todo el proyecto va en un repo solo |
-| **Clerk en castellano** | nada | la pantalla de registro está en inglés. Clerk se traduce, pero hay que hacerlo |
-| **Las rutas de la API** | nada | conectar `@arquentina/core` y la base con la web |
-| **Las pantallas** | nada | los mockups están; falta construirlas de verdad |
-| **El panel de soporte** | nada | reusar lo de `microservicios` y `lavadero-ecommerce` |
-| **Probar la transcripción de verdad** | clave de Groq | hoy está testeada contra un cliente falso |
+| **Cargar movimientos** | nada | Hoy el presupuesto solo se carga al crear la obra. Falta el gasto, el ingreso y el cambio de moneda, que es el uso de todos los días |
+| **Tareas y materiales** | nada | Incluye la importación por IA, que ya está escrita y testeada en `packages/ia` pero no tiene pantalla |
+| **Invitar gente a una obra** | nada | Sin esto la obra es de una sola persona y se pierde la promesa del producto |
+| **Clerk en castellano** | nada | La pantalla de registro está en inglés |
+| **El panel de soporte** | nada | Reusar lo de `microservicios` y `lavadero-ecommerce` |
+| **Probar la transcripción de verdad** | clave de Groq | Hoy está testeada contra un cliente falso |
 | **El webhook de WhatsApp** | número de prueba de Meta | **Max lo dejó para después (23/12/2026).** No se toca hasta que avise |
+
+### Andando
+
+| | |
+|---|---|
+| Entrar y registrarse | Clerk, con email o Google. Sin SMS |
+| Mis obras | Lista con saldos por moneda, estado vacío y aviso de teléfono faltante |
+| Crear una obra | Con tipo, dirección, monedas y presupuesto opcional |
+| Ver una obra | Saldos y movimientos, con el permiso adentro de la consulta |
 
 ## Lo que depende de vos
 
@@ -28,6 +39,7 @@ Dos listas que no se mezclan.
 | **Clave de Groq** | probar la transcripción con audio real | 2 minutos, gratis |
 | **Cuenta de Meta Business** | el número de prueba destraba el bot entero | diferido por Max el 23/12/2026 |
 | **Cuenta de Vercel** | ver la web desde el celular | no urge, primero corre local |
+| **Probar el formulario** | encontrar lo que yo no veo | creá una obra de verdad y contame qué molesta |
 
 ### Decidido y andando
 
