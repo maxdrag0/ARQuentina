@@ -182,3 +182,178 @@ export function transcriptorDeGroq(opciones: OpcionesDeGroq): Transcriptor {
     };
   };
 }
+
+// ──────────────────────────────────────────────────────────── Gemini
+
+export const MODELO_GEMINI = 'gemini-2.5-flash';
+
+/*
+  Gemini manda el audio adentro del JSON, en base64, y ahí hay un límite de
+  20 MB por pedido. Base64 agranda los bytes un tercio, así que el audio crudo
+  tiene que entrar en unos 14 MB para no pasarse.
+
+  Es más chico que TAMANO_MAXIMO, y por eso se chequea aparte: un audio de 20 MB
+  es válido para la interfaz y no entra por este camino. Nota de voz de
+  WhatsApp de media hora, aproximadamente.
+*/
+export const MAXIMO_EN_LINEA = 14 * 1024 * 1024;
+
+/*
+  Lo que lo separa de Whisper: Gemini no es un modelo de voz, es un modelo de
+  lenguaje que además escucha. Eso trae dos cosas que Whisper no tiene.
+
+  Una buena: entiende el contexto, así que la pista del oficio pesa más.
+
+  Una que hay que atajar: puede contestar en vez de transcribir. "Claro, acá va
+  la transcripción:" seguido del texto. Por eso la instrucción es tan
+  insistente con que devuelva solo lo dicho, y por eso abajo se limpian los
+  preámbulos que igual se le escapan.
+*/
+const INSTRUCCION =
+  'Transcribí el audio palabra por palabra, en castellano rioplatense.\n\n' +
+  PISTA +
+  '\n\nDevolvé ÚNICAMENTE lo que se dice. Nada de introducciones, comentarios, ' +
+  'comillas, ni explicaciones. Si no se entiende nada, devolvé una línea vacía. ' +
+  'No inventes ni completes lo que no se escucha.';
+
+/* Lo que a veces antepone igual, a pesar de la instrucción. */
+/*
+  Lo que a veces antepone igual, a pesar de la instrucción.
+
+  Pide DOS cosas juntas: que diga "transcripción" y que termine en dos
+  puntos. Las dos, porque con una sola se come texto de verdad: "acá está
+  la viga mal puesta" empieza igual que "acá está la transcripción:" y es
+  algo que alguien dijo en la obra. Los dos puntos son los que separan al
+  que anuncia del que describe.
+*/
+const PREAMBULOS =
+  /^\s*(?:(?:aqu[íi]|ac[áa])\s+(?:est[áa]|tienes|ten[ée]s|va|te dejo|le dejo)\s+)?(?:la\s+)?transcripci[óo]n(?:\s+(?:completa|del?\s+audio|de lo que se dice))?\s*:\s*/i;
+
+export interface OpcionesDeGemini {
+  apiKey: string;
+  modelo?: string;
+  url?: string;
+  nombre?: string;
+  fetch?: typeof globalThis.fetch;
+}
+
+export function transcriptorDeGemini(opciones: OpcionesDeGemini): Transcriptor {
+  const modelo = opciones.modelo ?? MODELO_GEMINI;
+  const url =
+    opciones.url ?? `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
+  const nombre = opciones.nombre ?? `gemini/${modelo}`;
+  const hacerFetch = opciones.fetch ?? globalThis.fetch;
+
+  return async (audio, mime) => {
+    revisarAudio(audio, mime);
+
+    if (audio.byteLength > MAXIMO_EN_LINEA) {
+      throw new ErrorDeTranscripcion(
+        'El audio es muy largo para transcribir de una. Grabalo en partes.',
+        'audio_muy_grande',
+        false,
+      );
+    }
+
+    const cuerpo = {
+      system_instruction: { parts: [{ text: INSTRUCCION }] },
+      contents: [
+        {
+          role: 'user',
+          // El mime va sin sus parámetros: "audio/ogg", no "audio/ogg; codecs=opus".
+          parts: [{ inline_data: { mime_type: mime.split(';')[0]!.trim(), data: aBase64(audio) } }],
+        },
+      ],
+      // Transcribir no es escribir: nada de variedad, siempre lo mismo.
+      generationConfig: { temperature: 0 },
+    };
+
+    let respuesta: Response;
+    try {
+      respuesta = await hacerFetch(url, {
+        method: 'POST',
+        // La clave va en el header, no en la URL: en la URL queda en los logs.
+        headers: { 'content-type': 'application/json', 'x-goog-api-key': opciones.apiKey },
+        body: JSON.stringify(cuerpo),
+      });
+    } catch {
+      throw new ErrorDeTranscripcion(
+        'No pudimos conectarnos para transcribir. Probá de nuevo.',
+        'sin_conexion',
+        true,
+      );
+    }
+
+    if (!respuesta.ok) {
+      const reintentable = respuesta.status === 429 || respuesta.status >= 500;
+      throw new ErrorDeTranscripcion(
+        reintentable
+          ? 'El servicio de transcripción está ocupado. Probá en un momento.'
+          : 'No pudimos transcribir el audio.',
+        `http_${respuesta.status}`,
+        reintentable,
+      );
+    }
+
+    const datos = (await respuesta.json()) as GeminiRespuesta;
+
+    /*
+      Un modelo de lenguaje puede cortar antes de terminar, y eso llega con
+      HTTP 200. Hay que mirar por qué paró ANTES de leer el texto: un
+      MAX_TOKENS devuelve media transcripción que parece entera.
+    */
+    const candidato = datos.candidates?.[0];
+    const razon = candidato?.finishReason;
+    if (razon && razon !== 'STOP') {
+      throw new ErrorDeTranscripcion(
+        razon === 'MAX_TOKENS'
+          ? 'El audio es muy largo. Grabalo en partes.'
+          : 'No pudimos transcribir el audio.',
+        `corte_${razon.toLowerCase()}`,
+        false,
+      );
+    }
+    if (datos.promptFeedback?.blockReason) {
+      throw new ErrorDeTranscripcion(
+        'No pudimos transcribir el audio.',
+        `bloqueado_${datos.promptFeedback.blockReason.toLowerCase()}`,
+        false,
+      );
+    }
+
+    const crudo = candidato?.content?.parts?.map((p) => p.text ?? '').join('') ?? '';
+    const texto = crudo.trim().replace(PREAMBULOS, '').trim();
+
+    if (!texto) {
+      throw new ErrorDeTranscripcion(
+        'No se entendió nada en el audio. Probá grabándolo de nuevo.',
+        'sin_texto',
+        false,
+      );
+    }
+
+    /*
+      Gemini no dice cuánto duraba el audio. Va en cero, que es lo que ya
+      significaba "no lo sabemos" para el de Groq cuando no venía.
+    */
+    return { texto, proveedor: nombre, segundos: 0 };
+  };
+}
+
+interface GeminiRespuesta {
+  candidates?: Array<{
+    content?: { parts?: Array<{ text?: string }> };
+    finishReason?: string;
+  }>;
+  promptFeedback?: { blockReason?: string };
+}
+
+/* Sin Buffer: esto también corre en el navegador y en el runtime de Vercel. */
+function aBase64(bytes: Uint8Array): string {
+  let binario = '';
+  const trozo = 0x8000; // De a pedazos: pasarle 25 MB de una a fromCharCode revienta la pila.
+  for (let i = 0; i < bytes.length; i += trozo) {
+    binario += String.fromCharCode(...bytes.subarray(i, i + trozo));
+  }
+  return btoa(binario);
+}
