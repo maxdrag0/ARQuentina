@@ -169,13 +169,29 @@ Guardar todo lo que entra y sale deja revisar después por qué el bot hizo lo q
 
 Claude lee imágenes y PDF, **no audio**. Una nota de voz hay que pasarla a texto antes.
 
-**Groq con `whisper-large-v3-turbo`**, por tres razones:
+**Gemini**, y no porque sea el mejor para esto: porque es el que se puede usar.
 
-- **Es Whisper**, que es lo mejor que hay para español rioplatense con jerga de obra. «Pastina», «contrapiso», «venía con el vose» y los números dichos rápido salen bien.
-- **Es el más barato por minuto** de los que corren ese modelo, en el orden de los centavos de dólar por hora de audio. Una nota de voz de 45 segundos cuesta una fracción de centavo.
-- **Es rápido.** Importa porque la persona está esperando: el audio se transcribe, Claude lo interpreta y recién ahí aparece la pantalla de revisión. Dos llamadas en serie.
+La primera elección fue **Groq con `whisper-large-v3-turbo`**, y sigue siendo la mejor por calidad y precio. Whisper es lo mejor que hay para castellano rioplatense con jerga de obra: «pastina», «contrapiso» y los números dichos rápido salen bien. Groq es el más barato por minuto de los que lo corren, y el más rápido, que importa porque la persona está esperando.
 
-**Confirmar los precios antes de presupuestar**: cambian seguido y los de arriba son de memoria, no leídos de su tarifario.
+**No se pudo.** El servicio de sesiones de Groq (Stytch) devuelve `401 user_unauthenticated` al iniciar sesión, en Brave y en Chrome por igual. No es el navegador ni la cuenta: es su lado. El transcriptor de Groq queda escrito y testeado por si vuelve a andar.
+
+### Lo que cambia al usar Gemini
+
+Gemini no es un modelo de voz: es uno de lenguaje que además escucha. Eso trae tres cosas que Whisper no tiene, y las tres están atajadas en `transcribir.ts`:
+
+- **Puede contestar en vez de transcribir.** «Acá va la transcripción:» seguido del texto. Se limpia, pero pidiendo dos cosas juntas: que diga «transcripción» **y** que termine en dos puntos. Con una sola se come texto de verdad — «acá está la viga mal puesta» volvía como «la viga mal puesta».
+- **Puede cortar a la mitad, y eso llega con HTTP 200.** Se mira `finishReason` antes del texto: media transcripción entra a la obra como si estuviera entera.
+- **Puede bloquear por seguridad.** Es un error, no un audio vacío.
+
+A favor tiene una: entiende el contexto, así que la pista del oficio pesa más que en Whisper, que solo la usa para desempatar palabras parecidas.
+
+### La cuota gratis no se usa, nunca
+
+Google entrena sus modelos con lo que se le manda por la cuota gratis, y revisores humanos pueden leerlo. Por ARQuentina pasan presupuestos, pagos a proveedores, nombres y teléfonos de clientes.
+
+**Hace falta facturación activa en el proyecto de Google Cloud.** No es por el cupo: es por los datos. Sin eso, usar Gemini contradice el Capítulo III de los términos, donde se dice qué se cede y a quién.
+
+**Confirmar los precios antes de presupuestar**: cambian seguido.
 
 ### Cómo se aísla
 
@@ -192,7 +208,9 @@ export interface Transcripcion {
 export type Transcriptor = (audio: Uint8Array, mime: string) => Promise<Transcripcion>;
 ```
 
-Dos motivos. Uno, la API de Groq es compatible con la de OpenAI, así que si se cae o sube el precio, el reemplazo es cambiar una URL y una clave: el mismo modelo corre en el endpoint de OpenAI, diez veces más caro. Dos, el proveedor queda escrito en cada importación, así que si un día las transcripciones salen peor se puede ver desde cuándo y con cuál.
+Esto ya se cobró solo. Cambiar de Groq a Gemini fue agregar una función y no tocar a nadie que la llame, y hay un test que cruza los dos proveedores y exige que devuelvan la misma forma: si uno se desvía, salta ahí y no en producción.
+
+Además el proveedor queda escrito en cada importación, así que si un día las transcripciones salen peor se puede ver desde cuándo y con cuál.
 
 ### Lo que arrastra
 

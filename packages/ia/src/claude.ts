@@ -67,7 +67,7 @@ export type ClienteClaude = Pick<Anthropic['messages'], 'parse'>;
 
 export const clientePorDefecto = (): ClienteClaude => new Anthropic().messages;
 
-const TEXTO_MAXIMO = 100_000;
+export const TEXTO_MAXIMO = 100_000;
 
 export async function interpretar(
   pedido: Pedido,

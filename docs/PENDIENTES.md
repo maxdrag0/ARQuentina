@@ -20,7 +20,7 @@ En orden de lo que más destraba.
 | **Invitar gente a una obra** | nada | Sin esto la obra es de una sola persona y se pierde la promesa del producto |
 | **Clerk en castellano** | nada | La pantalla de registro está en inglés |
 | **El panel de soporte** | nada | Reusar lo de `microservicios` y `lavadero-ecommerce` |
-| **Probar la transcripción de verdad** | clave de Groq | Hoy está testeada contra un cliente falso |
+| **Probar la transcripción de verdad** | clave de Gemini | Hoy está testeada contra un cliente falso |
 | **El webhook de WhatsApp** | número de prueba de Meta | **Max lo dejó para después (23/12/2026).** No se toca hasta que avise |
 
 ### Andando
@@ -36,7 +36,7 @@ En orden de lo que más destraba.
 
 | | Para qué | Cuánto lleva |
 |---|---|---|
-| **Clave de Groq** | probar la transcripción con audio real | 2 minutos, gratis |
+| **Clave de Gemini** | transcribir audios e interpretar listas | en Google AI Studio. **Con facturación activa en el proyecto**: la cuota gratis entrena con lo que le mandás y por acá pasan datos de clientes |
 | **Cuenta de Meta Business** | el número de prueba destraba el bot entero | diferido por Max el 23/12/2026 |
 | **Cuenta de Vercel** | ver la web desde el celular | no urge, primero corre local |
 | **Probar el formulario** | encontrar lo que yo no veo | creá una obra de verdad y contame qué molesta |
@@ -48,7 +48,7 @@ En orden de lo que más destraba.
 | Base de datos | Neon, migrada. Las 34 comprobaciones del esquema pasan |
 | Autenticación | Clerk, aplicación `arquentina`. Se registra con email + teléfono; el nombre de usuario se sacó el 23/12/2026 |
 | Dominio | `arquentina.com`, comprado en Porkbun el 23/12/2026 |
-| Transcripción | Groq con `whisper-large-v3-turbo`, detrás de una interfaz propia |
+| Transcripción | Gemini, detrás de la interfaz `Transcriptor`. El de Groq queda escrito por si su login vuelve a andar |
 | Sin señal | cargar un movimiento se encola en los dos planes; el modo offline completo es pago |
 | Publicidad | no se implementa |
 | Cobro | siempre por la web, nunca por las tiendas |

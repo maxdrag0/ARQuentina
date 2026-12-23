@@ -234,7 +234,7 @@ porque el arquitecto se fue le saca al cliente el registro de lo que pagó.
 | `packages/core/src/planes.ts` (cuentas) | el mes de prueba, las cuentas de cortesía, qué plan corre de verdad |
 | `packages/core/src/importar.ts` | el prompt, el esquema de salida y la revisión de lo que devuelve Claude |
 | `packages/ia/src/claude.ts` | la llamada: modelo, caché del prompt, errores, costo por importación |
-| `packages/ia/src/transcribir.ts` | audio a texto con Groq, detrás de una interfaz chica |
+| `packages/ia/src/transcribir.ts` | audio a texto con Gemini (y Groq, por si vuelve), detrás de una interfaz chica |
 | `packages/db/migrar.mjs` | aplica las migraciones en orden y anota cuáles corrieron |
 | `packages/db/verificar.mjs` | 34 comprobaciones de que la base rechaza lo que decimos |
 
@@ -250,7 +250,7 @@ Dos tests que valen más que los otros:
 
 ## Lo que sigue
 
-1. **La transcripción de audios** con Groq, detrás de la misma clase de interfaz que la llamada a Claude, para poder testearla con un cliente de mentira.
+1. **La transcripción de audios**, detrás de la misma clase de interfaz que la llamada al modelo, para poder testearla con un cliente de mentira. Se escribió para Groq y se cambió a Gemini sin tocar a quien la llama, que es para lo que existía la interfaz.
 2. **La API de Next.js**: una ruta por acción, cada una chequeando permiso antes de tocar nada.
 3. **El webhook de WhatsApp**: firma, idempotencia, confirmación obligatoria para todo lo que toque plata.
 4. **Las pantallas**, que ya están diseñadas.

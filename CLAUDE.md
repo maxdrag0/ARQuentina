@@ -32,7 +32,9 @@ Las vistas previas de las pantallas están en un canvas de diseño aparte, con l
 - **Los textos de interfaz van afuera de los componentes** desde el día uno, en un archivo por app. Solo se publica en español rioplatense, pero sacarlos después cuesta una refactorización entera.
 - **SQL a mano, sin ORM.** Los invariantes de plata son restricciones y triggers de la base; un ORM generaría sus propias migraciones y tarde o temprano pisaría un trigger.
 - **La IA propone, una persona confirma.** Nada entra a la base sin pantalla de revisión.
-- **Los audios se transcriben con Groq** (`whisper-large-v3-turbo`), detrás de una interfaz propia para poder cambiar de proveedor sin tocar el resto.
+- **Los audios se transcriben con Gemini**, detrás de la interfaz `Transcriptor`. Se arrancó con Groq y hubo que cambiar porque su servicio de sesiones no deja entrar a Max; el de Groq queda escrito y testeado por si vuelve. Que el cambio fuera agregar una función es exactamente para lo que existía la interfaz.
+- **Gemini no es un modelo de voz, es uno de lenguaje que además escucha.** Puede contestar en vez de transcribir, cortar a la mitad con HTTP 200, o bloquear por seguridad. Las tres están atajadas en `transcribir.ts` y testeadas; si se cambia de proveedor otra vez, hay que volver a pensarlas.
+- **La cuota gratis de Gemini NO se usa, nunca.** Google entrena con lo que le mandan ahí y revisores humanos pueden leerlo. Por ARQuentina pasan presupuestos, pagos y nombres de clientes. Hay que tener facturación activa en el proyecto de Google Cloud: no es por el cupo, es por los datos, y contradice el documento de privacidad si no.
 - **Cargar un movimiento sin señal funciona en los dos planes.** Encolar no es una función, es manejo de error: perder lo que alguien escribió porque no pagó es un bug con precio. Lo que separa los planes es el modo offline completo.
 - **El cliente entra a la web por un link al mail**, sin instalar nada y sin contraseña, en modo lectura.
 - **Borrar la cuenta pide resolver cada obra** donde sea único administrador: designa a otro o la elimina, avisando a los demás con 30 días.

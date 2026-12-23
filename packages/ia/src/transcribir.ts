@@ -185,7 +185,7 @@ export function transcriptorDeGroq(opciones: OpcionesDeGroq): Transcriptor {
 
 // ──────────────────────────────────────────────────────────── Gemini
 
-export const MODELO_GEMINI = 'gemini-2.5-flash';
+export const MODELO_GEMINI_VOZ = 'gemini-2.5-flash';
 
 /*
   Gemini manda el audio adentro del JSON, en base64, y ahí hay un límite de
@@ -229,7 +229,7 @@ const INSTRUCCION =
 const PREAMBULOS =
   /^\s*(?:(?:aqu[íi]|ac[áa])\s+(?:est[áa]|tienes|ten[ée]s|va|te dejo|le dejo)\s+)?(?:la\s+)?transcripci[óo]n(?:\s+(?:completa|del?\s+audio|de lo que se dice))?\s*:\s*/i;
 
-export interface OpcionesDeGemini {
+export interface OpcionesDeGeminiVoz {
   apiKey: string;
   modelo?: string;
   url?: string;
@@ -237,8 +237,8 @@ export interface OpcionesDeGemini {
   fetch?: typeof globalThis.fetch;
 }
 
-export function transcriptorDeGemini(opciones: OpcionesDeGemini): Transcriptor {
-  const modelo = opciones.modelo ?? MODELO_GEMINI;
+export function transcriptorDeGemini(opciones: OpcionesDeGeminiVoz): Transcriptor {
+  const modelo = opciones.modelo ?? MODELO_GEMINI_VOZ;
   const url =
     opciones.url ?? `https://generativelanguage.googleapis.com/v1beta/models/${modelo}:generateContent`;
   const nombre = opciones.nombre ?? `gemini/${modelo}`;
