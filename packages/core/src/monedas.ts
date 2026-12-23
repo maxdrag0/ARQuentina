@@ -313,3 +313,32 @@ export const PAISES: ReadonlyArray<{ codigo: string; nombre: string }> = [
   { codigo: 'DE', nombre: 'Alemania' },
   { codigo: 'PT', nombre: 'Portugal' },
 ];
+
+/*
+  Una fecha de la base, como la lee alguien en Argentina.
+
+  La base guarda `date`, que es un día sin hora y sin huso: "2026-12-23" es el
+  23 de diciembre, y nada más. Por eso NO se pasa por `new Date(texto)`: eso lo
+  lee como medianoche UTC, y en Argentina —tres horas atrás— medianoche UTC del
+  23 es el 22 a las nueve de la noche. El gasto de hoy aparecería como de ayer.
+
+  Se parte el texto y listo. No hay zona horaria que resolver porque no hay
+  hora.
+
+  `hoy` NO tiene valor por defecto a propósito. Ponerle `new Date()` haría que
+  una función pura lea el reloj en silencio: los tests se vuelven frágiles —el
+  mismo test pasa hoy y falla el 1 de enero— y Next 16 directamente se niega a
+  prerenderizar una página que lo llame, porque el valor cambia entre renders.
+
+  Sin `hoy`, la fecha sale entera: "23/12/2026", que no se malinterpreta nunca.
+  Con `hoy`, se guarda el año cuando es el corriente, que en una lista densa es
+  ruido. La impureza es opcional y la pide quien la necesita.
+*/
+export function formatearFecha(fecha: string, hoy?: Date): string {
+  const partes = /^(\d{4})-(\d{2})-(\d{2})/.exec(fecha);
+  if (!partes) return fecha;
+
+  const [, anio, mes, dia] = partes;
+  if (!hoy) return `${dia}/${mes}/${anio}`;
+  return Number(anio) === hoy.getFullYear() ? `${dia}/${mes}` : `${dia}/${mes}/${anio}`;
+}

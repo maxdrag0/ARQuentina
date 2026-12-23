@@ -18,6 +18,7 @@ import {
   type MonedasDeObra,
   aDecimalSQL,
   PAISES,
+  formatearFecha,
 } from './monedas';
 
 const casaPerez: MonedasDeObra = { principal: 'ARS', secundaria: 'USD', pais: 'AR' };
@@ -296,5 +297,53 @@ describe('la lista de países', () => {
 
   it('no hay códigos repetidos', () => {
     expect(new Set(PAISES.map((p) => p.codigo)).size).toBe(PAISES.length);
+  });
+});
+
+describe('las fechas', () => {
+  const hoy = new Date(2026, 11, 23); // 23 de diciembre de 2026
+
+  it('se leen como las lee alguien de acá', () => {
+    expect(formatearFecha('2026-12-23', hoy)).toBe('23/12');
+  });
+
+  /*
+    Sin `hoy` la fecha sale entera. Es el camino seguro: no lee el reloj, así
+    que es pura, se puede prerenderizar y el test no se rompe el 1 de enero.
+  */
+  it('sin referencia de hoy sale entera, y no mira el reloj', () => {
+    expect(formatearFecha('2026-12-23')).toBe('23/12/2026');
+    expect(formatearFecha('2025-03-04')).toBe('04/03/2025');
+  });
+
+  it('da lo mismo la llamen cuando la llamen', () => {
+    // Si leyera el reloj, estas dos podrían diferir según el día.
+    expect(formatearFecha('2026-12-23')).toBe(formatearFecha('2026-12-23'));
+  });
+
+  it('muestra el año solo cuando no es este', () => {
+    expect(formatearFecha('2025-03-04', hoy)).toBe('04/03/2025');
+    expect(formatearFecha('2027-01-10', hoy)).toBe('10/01/2027');
+  });
+
+  /*
+    Lo que esto evita: `new Date('2026-12-23')` es medianoche UTC, y en
+    Argentina —tres horas atrás— eso es el 22 a las nueve de la noche. El
+    gasto de hoy aparecería como de ayer, y nadie entendería por qué.
+  */
+  it('no corre un día para atrás', () => {
+    expect(formatearFecha('2026-01-01', hoy)).toBe('01/01');
+    expect(formatearFecha('2026-03-01', hoy)).toBe('01/03');
+    // Y el primero de enero tampoco se va al año anterior.
+    expect(formatearFecha('2026-01-01', hoy)).not.toContain('2025');
+  });
+
+  it('aguanta una fecha con hora pegada', () => {
+    expect(formatearFecha('2026-12-23T15:04:05Z', hoy)).toBe('23/12');
+  });
+
+  it('lo que no es una fecha vuelve como vino, sin romper la pantalla', () => {
+    expect(formatearFecha('')).toBe('');
+    expect(formatearFecha('cuando sea')).toBe('cuando sea');
   });
 });

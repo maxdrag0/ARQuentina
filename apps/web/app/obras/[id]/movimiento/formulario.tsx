@@ -7,9 +7,10 @@ import { cargar, type EstadoDelFormulario } from './acciones';
 
 const etiqueta = 'block text-sm font-medium';
 const campo =
-  'mt-1.5 w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2 ' +
-  'text-sm outline-none focus:border-neutral-900 dark:border-neutral-700 ' +
-  'dark:focus:border-neutral-300';
+  'mt-1.5 w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2.5 ' +
+  // 16 px en el celular: con menos, iOS hace zoom solo al tocar el campo.
+  'text-base outline-none focus:border-neutral-900 sm:py-2 sm:text-sm ' +
+  'dark:border-neutral-700 dark:focus:border-neutral-300';
 
 type Tipo = 'egreso' | 'ingreso' | 'cambio';
 
@@ -56,7 +57,7 @@ export function Formulario({
             type="button"
             onClick={() => setTipo(t.valor)}
             aria-pressed={tipo === t.valor}
-            className={`rounded-md border px-3 py-1.5 text-sm ${
+            className={`rounded-md border px-3.5 py-2 text-sm ${
               tipo === t.valor
                 ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
                 : 'border-neutral-300 dark:border-neutral-700'
@@ -126,7 +127,7 @@ export function Formulario({
       <div className="flex items-center gap-3 border-t border-neutral-200 pt-6 dark:border-neutral-800">
         <button
           type="submit" disabled={enviando}
-          className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white disabled:opacity-50 dark:bg-white dark:text-neutral-900"
+          className="rounded-md bg-neutral-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50 sm:py-2 dark:bg-white dark:text-neutral-900"
         >
           {enviando ? 'Guardando…' : 'Guardar'}
         </button>

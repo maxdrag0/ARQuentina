@@ -1,4 +1,5 @@
 import { sql } from './cliente';
+import { NoEsAdministrador } from './errores';
 
 export interface Rubro {
   id: string;
@@ -34,13 +35,6 @@ export interface MovimientoNuevo {
   creadoPor: string;
 }
 
-export class NoEsAdministrador extends Error {
-  constructor() {
-    super('Solo los administradores de la obra pueden cargar movimientos.');
-    this.name = 'NoEsAdministrador';
-  }
-}
-
 /*
   Cargar un movimiento son dos o tres inserciones que entran juntas o no entran.
   Media carga —el movimiento sin sus patas— sería un movimiento sin plata, y
@@ -61,7 +55,7 @@ export async function crearMovimiento(datos: MovimientoNuevo): Promise<string> {
   const permiso = await s`
     select es_admin_efectivo(${datos.obraId}::uuid, ${datos.creadoPor}::uuid) as puede;
   `;
-  if (!permiso[0]?.puede) throw new NoEsAdministrador();
+  if (!permiso[0]?.puede) throw new NoEsAdministrador('cargar movimientos');
 
   const movId = crypto.randomUUID();
 

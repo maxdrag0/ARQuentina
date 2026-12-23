@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { formatear } from '@arquentina/core';
+import { formatear, formatearFecha } from '@arquentina/core';
 import {
   movimientosDe,
   obraPara,
@@ -18,7 +18,7 @@ const NOMBRE_DEL_TIPO: Record<string, string> = {
 
 export default function Detalle({ params }: PageProps<'/obras/[id]'>) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-10">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
         <Contenido params={params} />
       </Suspense>
@@ -61,7 +61,7 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
       {obra.esAdmin && (
         <Link
           href={`/obras/${obra.id}/movimiento`}
-          className="mt-6 inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
+          className="mt-6 inline-block rounded-md bg-neutral-900 px-5 py-3 text-sm font-medium text-white sm:py-2 dark:bg-white dark:text-neutral-900"
         >
           Cargar un movimiento
         </Link>
@@ -87,11 +87,20 @@ function Saldos({ obra }: { obra: ObraConDetalle }) {
     );
   }
   return (
-    <section className="mt-8 flex flex-wrap gap-x-10 gap-y-4">
+    <section className="mt-8 flex flex-wrap gap-x-10 gap-y-5">
       {obra.saldos.map((s) => (
         <div key={s.moneda}>
           <p className="text-xs uppercase tracking-wide text-neutral-500">{s.moneda}</p>
-          <p className="mt-0.5 font-mono text-3xl tabular-nums">
+          {/*
+            En rojo cuando está en negativo. En una obra se paga igual y
+            después entra la plata, así que el negativo es normal — pero tiene
+            que verse de un vistazo, no leyendo el signo.
+          */}
+          <p
+            className={`mt-0.5 font-mono text-2xl tabular-nums sm:text-3xl ${
+              Number(s.saldo) < 0 ? 'text-red-600 dark:text-red-400' : ''
+            }`}
+          >
             {formatear(Number(s.saldo), s.moneda, { pais: obra.pais })}
           </p>
         </div>
@@ -107,6 +116,11 @@ function Movimientos({
   obra: ObraConDetalle;
   movimientos: MovimientoEnLista[];
 }) {
+  /*
+    En el celular el monto va debajo de la descripción, no al lado.
+    "$2.490.000,00" junto a "Pasé dólares para el hormigón" en 375 px deja la
+    descripción en una columna de tres palabras de ancho.
+  */
   return (
     <section className="mt-10">
       <h2 className="font-medium">Movimientos</h2>
@@ -117,13 +131,13 @@ function Movimientos({
       ) : (
         <ul className="mt-3 divide-y divide-neutral-200 dark:divide-neutral-800">
           {movimientos.map((m) => (
-            <li key={m.id} className="flex items-baseline justify-between gap-4 py-3">
+            <li key={m.id} className="flex flex-col gap-1 py-3 sm:flex-row sm:items-baseline sm:justify-between sm:gap-4">
               <div className="min-w-0">
                 <p className={m.anulado ? 'line-through text-neutral-500' : ''}>
                   {m.concepto}
                 </p>
                 <p className="mt-0.5 text-sm text-neutral-500">
-                  {m.fecha}
+                  {formatearFecha(m.fecha)}
                   {m.rubro && ` · ${m.rubro}`}
                   {` · ${m.cargadoPor}`}
                 </p>
@@ -139,7 +153,7 @@ function Movimientos({
                 )}
               </div>
               <div
-                className={`shrink-0 text-right ${m.anulado ? 'line-through text-neutral-500' : ''}`}
+                className={`shrink-0 sm:text-right ${m.anulado ? 'line-through text-neutral-500' : ''}`}
               >
                 {m.patas.map((p) => (
                   <p key={p.moneda} className="font-mono tabular-nums">

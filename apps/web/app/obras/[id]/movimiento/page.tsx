@@ -7,7 +7,7 @@ import { Formulario } from './formulario';
 
 export default function NuevoMovimiento({ params }: PageProps<'/obras/[id]/movimiento'>) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-6 py-10">
+    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
       <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
         <Contenido params={params} />
       </Suspense>

@@ -7,7 +7,7 @@ import { usuarioActual } from '@/lib/sesion';
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-6 py-10">
+    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
       <Suspense fallback={<Cargando />}>
         <Contenido />
       </Suspense>
@@ -110,11 +110,15 @@ function SinObras() {
 function Tarjeta({ obra }: { obra: ObraEnLista }) {
   return (
     <li className="rounded-lg border border-neutral-200 dark:border-neutral-800">
-      <Link href={`/obras/${obra.id}`} className="block px-5 py-4">
-        <div className="flex items-baseline justify-between gap-3">
+      <Link href={`/obras/${obra.id}`} className="block px-4 py-4 sm:px-5">
+        {/*
+          El cartel va debajo en el celular. Al lado, y con shrink-0, le come
+          el ancho justo a lo que importa, que es el nombre de la obra.
+        */}
+        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
           <h2 className="font-medium">{obra.nombre}</h2>
           {obra.esAdmin && (
-            <span className="shrink-0 text-xs text-neutral-500">
+            <span className="text-xs text-neutral-500 sm:shrink-0">
               Administrás esta obra
             </span>
           )}

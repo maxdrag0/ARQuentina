@@ -44,6 +44,8 @@ Las vistas previas de las pantallas están en un canvas de diseño aparte, con l
 
 ## Reglas al programar
 
+- **La web es mobile first.** Los estilos base son los del celular; `sm:` y `md:` agregan, nunca al revés. La gente de una obra mira esto parada ahí, con el celular en una mano. Y mientras no exista la app de Expo, el navegador del celular ES la app. Antes de dar una pantalla por terminada, verla a 375 px de ancho. Las cifras se apilan, no van en fila: ya se rompió una vez con los presupuestos saliéndose de la card.
+
 - La plata se prueba antes de escribirse. Los invariantes del libro de movimientos están en `docs/MODELO-DE-DATOS.md` y se testean sin base de datos.
 - Un movimiento no se borra, se anula, y queda a la vista quién y por qué.
 - **La plata lleva dos decimales, siempre.** Un monto y una cotización, dos y no más. **La cantidad de un material llega a tres, y cuántos admite lo decide la unidad**: una bolsa se pide entera, 2,5 m³ de hormigón y 12,75 m² de cerámico son normales, 1,250 tn de hierro necesita tres. El catálogo está en `packages/core/src/unidades.ts` y en la tabla `unidades`, con un trigger que lo impone. Las cantidades pueden llevar más decimales que la plata porque no se suman a ningún libro: no corren el riesgo de que los números no cierren contra el banco. `obras.lat` y `obras.lng` llevan seis porque no son un número que alguien lea sino el pin del mapa: con dos, el pin cae a un kilómetro de la obra. El formulario avisa con `montoEscribible`; `aCentavos` redondea, porque el camino de la IA necesita redondear y no fallar.
