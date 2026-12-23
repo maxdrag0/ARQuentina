@@ -1,0 +1,20 @@
+node_modules/
+dist/
+build/
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# Claves. Nunca se suben.
+.env
+.env.local
+.env.*.local
+
+# Lo de Clerk y Vercel
+.clerk/
+.vercel/
+
+*.log
+.DS_Store
+Thumbs.db

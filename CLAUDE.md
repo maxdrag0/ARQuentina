@@ -1,0 +1,79 @@
+# ARQuentina
+
+App para seguir una obra de forma simple, clara y transparente: cuánta plata hay, en qué se gastó, qué falta hacer y qué hay que comprar. La usan arquitectos, constructoras, proveedores y clientes.
+
+Funciona en el celular y en la web. Las obras pueden ser una refacción, una obra desde cero o un edificio.
+
+## Documentación
+
+| Documento | Qué tiene |
+|---|---|
+| [docs/PLAN.md](docs/PLAN.md) | Decisiones de arquitectura, fases, riesgos, qué se reusa de budgetManager |
+| [docs/MODELO-DE-DATOS.md](docs/MODELO-DE-DATOS.md) | Esquema de Postgres, el libro de movimientos de dos patas, permisos |
+| [docs/WHATSAPP-E-IA.md](docs/WHATSAPP-E-IA.md) | Bot de WhatsApp e interpretación de listas y audios |
+| [docs/FLUJO-DE-UNA-OBRA.md](docs/FLUJO-DE-UNA-OBRA.md) | Tres semanas de una obra real, paso a paso, con los números |
+| [docs/PLANES-Y-COSTOS.md](docs/PLANES-Y-COSTOS.md) | Plan gratis y pago, qué cuesta plata, cuándo deja de ser gratis |
+| [docs/PANEL-DE-SOPORTE.md](docs/PANEL-DE-SOPORTE.md) | El panel interno: métricas, umbrales de servicios, planes |
+| [legales/LEEME.md](legales/LEEME.md) | Los dos textos legales y qué falta definir con el abogado |
+| [packages/db/LEEME.md](packages/db/LEEME.md) | Las migraciones y qué garantiza la base sola |
+| [docs/PENDIENTES.md](docs/PENDIENTES.md) | Lo que falta definir, quién lo decide y qué bloquea |
+
+Las vistas previas de las pantallas están en un canvas de diseño aparte, con las dos vistas de web y seis de celular.
+
+## Decisiones tomadas
+
+- **Monorepo**: Expo para el celular, Next.js para la web y la API, `packages/core` con la lógica compartida.
+- **Postgres en Neon**, autenticación con Clerk, el teléfono verificado por WhatsApp y no por SMS. Toda escritura pasa por la API, que valida el rol. RLS como segunda barrera.
+- **Un solo tipo de usuario.** El `oficio` es descriptivo. Los permisos son por obra: `admin` o `miembro`.
+- **Todos los de la obra ven todo. Solo el administrador modifica**, cerrar una tarea incluido. Un miembro no escribe nada.
+- **El presupuesto puede quedar en negativo**, en rojo y con el porcentaje pasado de 100. En una obra se paga igual y después entra la plata.
+- **Cada obra elige sus monedas.** Una principal, una secundaria opcional, en ISO 4217. La principal se propone según **el país de la obra**, no el del teléfono. Sin secundaria, el bloque y el botón de cambio no existen. Un movimiento tiene una o dos patas, cada una de una sola moneda, y no existe un total combinado: cada cambio guarda su propia cotización.
+- **Los montos se formatean con el país de la obra**, no con el de quien mira: si no, parecería que los números cambiaron al abrirla desde otro lado.
+- **Los textos de interfaz van afuera de los componentes** desde el día uno, en un archivo por app. Solo se publica en español rioplatense, pero sacarlos después cuesta una refactorización entera.
+- **SQL a mano, sin ORM.** Los invariantes de plata son restricciones y triggers de la base; un ORM generaría sus propias migraciones y tarde o temprano pisaría un trigger.
+- **La IA propone, una persona confirma.** Nada entra a la base sin pantalla de revisión.
+- **Los audios se transcriben con Groq** (`whisper-large-v3-turbo`), detrás de una interfaz propia para poder cambiar de proveedor sin tocar el resto.
+- **Cargar un movimiento sin señal funciona en los dos planes.** Encolar no es una función, es manejo de error: perder lo que alguien escribió porque no pagó es un bug con precio. Lo que separa los planes es el modo offline completo.
+- **El cliente entra a la web por un link al mail**, sin instalar nada y sin contraseña, en modo lectura.
+- **Borrar la cuenta pide resolver cada obra** donde sea único administrador: designa a otro o la elimina, avisando a los demás con 30 días.
+- **Dos clases de cuenta.** `normal`: sujeta al ciclo de pago, arranca con **un mes de plan pago** y después queda en gratis salvo que pague. `cortesia`: siempre tiene todas las funciones, no vence y no se corrobora pago; la da soporte a mano. Lo que hay que mirar es `planEfectivo(cuenta, ahora)`, nunca la columna `plan`: una cuenta con plan pago y `planHasta` vencido está en gratis aunque la columna diga otra cosa.
+- **Ni la cortesía ni la prueba cuentan como cuenta que paga.** Si contaran, el número de conversión del panel mentiría, y ese número es justo el que hace falta para poner el precio. Eso lo decide `pagaDeVerdad()` y la vista `cuentas_que_pagan`.
+- **El precio final y los legales se definen recién después de terminar y testear todo.** Hasta entonces quedan anotados en `docs/PENDIENTES.md` y nada más.
+
+## Reglas al programar
+
+- La plata se prueba antes de escribirse. Los invariantes del libro de movimientos están en `docs/MODELO-DE-DATOS.md` y se testean sin base de datos.
+- Un movimiento no se borra, se anula, y queda a la vista quién y por qué.
+- **La plata lleva dos decimales, siempre.** Un monto y una cotización, dos y no más. **La cantidad de un material llega a tres, y cuántos admite lo decide la unidad**: una bolsa se pide entera, 2,5 m³ de hormigón y 12,75 m² de cerámico son normales, 1,250 tn de hierro necesita tres. El catálogo está en `packages/core/src/unidades.ts` y en la tabla `unidades`, con un trigger que lo impone. Las cantidades pueden llevar más decimales que la plata porque no se suman a ningún libro: no corren el riesgo de que los números no cierren contra el banco. `obras.lat` y `obras.lng` llevan seis porque no son un número que alguien lea sino el pin del mapa: con dos, el pin cae a un kilómetro de la obra. El formulario avisa con `montoEscribible`; `aCentavos` redondea, porque el camino de la IA necesita redondear y no fallar.
+- Los montos van en `NUMERIC` en la base y en **centavos enteros** en el código. En JavaScript `0.1 + 0.2` da `0.30000000000000004`: un libro de plata que deriva no sirve. Se entra y se sale de centavos con `aCentavos` y `deCentavos`.
+- Las dos patas de un cambio se guardan completas. La cotización **sugiere** el monto de la otra pata, no lo deriva: si se derivara, el redondeo haría que el libro no cierre contra el resumen del banco.
+- La interfaz esconde lo que no se puede hacer; la API lo rechaza igual.
+- Correr `graphify --update` a medida que avanza el código, para ver las relaciones entre roles, acciones y datos, y encontrar agujeros de permisos.
+
+## Plata
+
+Plan gratis y plan pago. **Sin publicidad**, decidido: deja centavos y ataca lo único que vende el producto, que es que los números ahí son serios.
+
+- **El límite gratis son 2 obras activas donde sos administrador**, contadas por administración y no por creación, y controlado también **al nombrar administrador a otro, mirando el plan del otro**. Sin eso, el plan gratis se escapa por la promoción.
+- **Entrar a una obra como miembro nunca tiene límite** ni cuesta plata.
+- **Al dejar de pagar se suspende, no se borra.** Quedan administrables las 2 obras más viejas; el resto se congela (se ven enteras, no se escribe nada). Volver a pagar descongela todo. **Nada se reactiva solo**: traer una obra de vuelta es una elección explícita y ese lugar queda tomado 30 días.
+- **El cobro es siempre por la web**, con Mercado Pago. Adentro de la app no hay botón de comprar, ni link, ni precio: eso evita la comisión de 15% a 30% de Apple y Google y pasa revisión sin discusión. Cuando alguien choca con el límite, la app lo dice y el link va por mail.
+- **Lo que cuesta plata es WhatsApp, no la IA.** Meta da 1.000 respuestas del bot gratis por mes **por número de la empresa**, no por usuario: se agotan a los 50 usuarios. Por eso el bot completo y el audio van en el plan pago.
+- **Al arrancar todo corre en planes gratis** (Vercel Hobby, Neon, Clerk, R2) y cuesta el dominio. Vercel Pro entra el día que se cobra la primera suscripción. iOS se posterga: Android y web primero.
+
+## El panel de soporte
+
+Se llama **soporte**, no admin: en ARQuentina `admin` ya es el administrador de una obra y mezclar los dos nombres es como se escapan los permisos. El permiso vive en un **claim firmado** del token, nunca en una columna de la base, con segundo factor cada 12 horas. **El panel no muestra los montos de las obras**: abrir una pide motivo escrito, queda registrado y se le avisa al administrador.
+
+## Idioma
+
+El código, los nombres de tablas y columnas y los textos de interfaz van en español rioplatense. Los documentos también.
+
+## Pendientes: dos listas
+
+`docs/PENDIENTES.md` está partido en dos a pedido de Max.
+
+- **«Qué está pendiente»** → solo la primera parte. **No nombrar** los datos de la sociedad, el precio del plan pago ni el `.com.ar`.
+- **«TODOS los pendientes»** → ahí sí van los tres.
+
+Dependen de su contador y de decisiones ya diferidas; repetirlos en cada repaso tapa lo que sí se puede hacer.

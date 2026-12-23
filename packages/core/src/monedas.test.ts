@@ -1,0 +1,224 @@
+import { describe, it, expect } from 'vitest';
+import {
+  DECIMALES_MAXIMOS,
+  MONEDAS,
+  aCentavos,
+  decimalesDe,
+  montoEscribible,
+  admiteCambioDeMoneda,
+  configuracionValida,
+  formatear,
+  localeDeLaObra,
+  monedaSugerida,
+  monedasDeLaObra,
+  patasValidas,
+  puedeCambiarMonedaPrincipal,
+  puedeQuitarMonedaSecundaria,
+  puedeRegistrarCambio,
+  type MonedasDeObra,
+} from './monedas.js';
+
+const casaPerez: MonedasDeObra = { principal: 'ARS', secundaria: 'USD', pais: 'AR' };
+const quincho: MonedasDeObra = { principal: 'ARS', secundaria: null, pais: 'AR' };
+
+describe('qué moneda se propone', () => {
+  it('sale del país de la obra', () => {
+    expect(monedaSugerida('AR')).toBe('ARS');
+    expect(monedaSugerida('UY')).toBe('UYU');
+    expect(monedaSugerida('ES')).toBe('EUR');
+  });
+
+  /*
+    Un arquitecto español que dirige una obra en Rosario tiene que ver pesos
+    argentinos propuestos. El país de la obra gana siempre.
+  */
+  it('el país de la obra le gana al del teléfono', () => {
+    expect(monedaSugerida('AR', 'ES')).toBe('ARS');
+    expect(monedaSugerida('ES', 'AR')).toBe('EUR');
+  });
+
+  it('sin país de obra todavía, usa el del teléfono', () => {
+    expect(monedaSugerida(null, 'CL')).toBe('CLP');
+  });
+
+  it('sin nada, propone pesos argentinos', () => {
+    expect(monedaSugerida()).toBe('ARS');
+  });
+
+  it('un país que no conocemos cae en dólares', () => {
+    expect(monedaSugerida('JP')).toBe('USD');
+  });
+});
+
+describe('cómo se escriben los números', () => {
+  it('una obra argentina se lee a la argentina', () => {
+    expect(formatear(18654600, 'ARS', casaPerez)).toBe('$18.654.600');
+  });
+
+  it('los dólares de una obra argentina llevan US$', () => {
+    expect(formatear(10000, 'USD', casaPerez)).toBe('US$10.000');
+  });
+
+  it('los negativos van con el signo adelante', () => {
+    expect(formatear(-1440000, 'ARS', casaPerez)).toContain('1.440.000');
+    expect(formatear(-1440000, 'ARS', casaPerez)).toMatch(/^-/);
+  });
+
+  /*
+    El punto de que el locale salga de la obra y no del que mira: los mismos
+    pesos argentinos, leídos desde una obra en Estados Unidos, se escribirían
+    distinto. No queremos eso, queremos que la obra mande.
+  */
+  it('el formato lo decide la obra, no quien mira', () => {
+    const obraEnUsa: MonedasDeObra = { principal: 'USD', secundaria: null, pais: 'US' };
+    expect(formatear(1234567, 'USD', obraEnUsa)).toBe('$1,234,567');
+    expect(formatear(1234567, 'USD', casaPerez)).toBe('US$1.234.567');
+  });
+
+  it('no muestra centavos salvo que se pidan', () => {
+    expect(formatear(1500.5, 'ARS', casaPerez)).toBe('$1.501');
+    expect(formatear(1500.5, 'ARS', casaPerez, { conDecimales: true })).toBe('$1.500,50');
+  });
+
+  it('una moneda sin decimales no los inventa', () => {
+    const obraChilena: MonedasDeObra = { principal: 'CLP', secundaria: null, pais: 'CL' };
+    expect(formatear(1500, 'CLP', obraChilena, { conDecimales: true })).not.toContain(',00');
+  });
+
+  it('el locale sale del país', () => {
+    expect(localeDeLaObra('AR')).toBe('es-AR');
+    expect(localeDeLaObra('BR')).toBe('pt-BR');
+    expect(localeDeLaObra(null)).toBe('es-AR');
+  });
+});
+
+describe('configurar las monedas', () => {
+  it('con una sola moneda alcanza', () => {
+    expect(configuracionValida('ARS', null).ok).toBe(true);
+  });
+
+  it('la secundaria no puede ser la misma', () => {
+    const r = configuracionValida('ARS', 'ARS');
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.mensaje).toContain('distinta');
+  });
+
+  it('rechaza una moneda que no conocemos', () => {
+    expect(configuracionValida('XYZ', null).ok).toBe(false);
+    expect(configuracionValida('ARS', 'XYZ').ok).toBe(false);
+  });
+
+  it('cualquier par de monedas conocidas vale', () => {
+    expect(configuracionValida('EUR', 'USD').ok).toBe(true);
+    expect(configuracionValida('BRL', 'ARS').ok).toBe(true);
+  });
+});
+
+describe('obra de una sola moneda', () => {
+  it('no ofrece cambios de moneda', () => {
+    expect(admiteCambioDeMoneda(quincho)).toBe(false);
+    expect(admiteCambioDeMoneda(casaPerez)).toBe(true);
+  });
+
+  it('rechaza registrar un cambio y explica cómo habilitarlo', () => {
+    const r = puedeRegistrarCambio(quincho);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.mensaje).toContain('una sola moneda');
+  });
+
+  it('lista una sola moneda', () => {
+    expect(monedasDeLaObra(quincho)).toEqual(['ARS']);
+    expect(monedasDeLaObra(casaPerez)).toEqual(['ARS', 'USD']);
+  });
+});
+
+describe('las patas de un movimiento', () => {
+  it('acepta las monedas de la obra', () => {
+    expect(patasValidas([{ moneda: 'ARS', monto: -385400 }], casaPerez).ok).toBe(true);
+    expect(
+      patasValidas(
+        [{ moneda: 'USD', monto: -2000 }, { moneda: 'ARS', monto: 2490000 }],
+        casaPerez,
+      ).ok,
+    ).toBe(true);
+  });
+
+  it('rechaza una moneda ajena y dice cuáles lleva la obra', () => {
+    const r = patasValidas([{ moneda: 'EUR', monto: 100 }], casaPerez);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.mensaje).toContain('EUR');
+    expect(r.mensaje).toContain('ARS y USD');
+  });
+
+  it('en una obra de una moneda, la segunda no entra', () => {
+    expect(patasValidas([{ moneda: 'USD', monto: 100 }], quincho).ok).toBe(false);
+  });
+});
+
+describe('cambiar las monedas después', () => {
+  it('se puede mientras no haya movimientos', () => {
+    expect(puedeCambiarMonedaPrincipal(false).ok).toBe(true);
+  });
+
+  it('con movimientos cargados, no', () => {
+    const r = puedeCambiarMonedaPrincipal(true);
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.mensaje).toContain('reinterpretaría');
+  });
+
+  it('la secundaria se saca si nadie la usó', () => {
+    expect(puedeQuitarMonedaSecundaria(false).ok).toBe(true);
+    expect(puedeQuitarMonedaSecundaria(true).ok).toBe(false);
+  });
+});
+
+describe('nunca más de dos decimales', () => {
+  it('cuenta los decimales como se escriben acá', () => {
+    expect(decimalesDe('1.234,56')).toBe(2);
+    expect(decimalesDe('1234,5')).toBe(1);
+    expect(decimalesDe('18.000.000')).toBe(0);
+    expect(decimalesDe(1234.56)).toBe(2);
+    expect(decimalesDe(1234)).toBe(0);
+  });
+
+  it('acepta hasta dos', () => {
+    expect(montoEscribible('1.234,56', 'ARS').ok).toBe(true);
+    expect(montoEscribible(1234.5, 'ARS').ok).toBe(true);
+    expect(montoEscribible(1234, 'ARS').ok).toBe(true);
+  });
+
+  it('rechaza tres y le dice cuántos puede poner', () => {
+    const r = montoEscribible('1234,567', 'ARS');
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.motivo).toBe('demasiados_decimales');
+    expect(r.mensaje).toContain('2');
+  });
+
+  it('una moneda sin decimales no acepta ninguno', () => {
+    const r = montoEscribible('1500,50', 'CLP');
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.mensaje).toContain('no lleva decimales');
+  });
+
+  /*
+    aCentavos redondea en vez de fallar: lo necesita el camino de la IA, donde
+    el número sale de un audio y nadie lo escribió. El aviso al usuario lo da
+    montoEscribible, que el formulario llama antes.
+  */
+  it('aCentavos redondea, para lo que viene de un audio', () => {
+    expect(aCentavos(1234.567, 'ARS')).toBe(123457);
+    expect(aCentavos(1234.564, 'ARS')).toBe(123456);
+  });
+
+  it('ninguna moneda de la tabla lleva más de dos', () => {
+    for (const m of Object.values(MONEDAS)) {
+      expect(m.decimales, m.codigo).toBeLessThanOrEqual(DECIMALES_MAXIMOS);
+    }
+  });
+});

@@ -1,0 +1,6 @@
+# Normalizar los finales de línea: se trabaja en Windows y el servidor es Linux.
+* text=auto eol=lf
+*.sql text eol=lf
+*.png binary
+*.jpg binary
+*.ico binary

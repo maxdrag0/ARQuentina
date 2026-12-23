@@ -1,0 +1,76 @@
+# Pendientes
+
+Dos listas que no se mezclan.
+
+- **«Decime qué está pendiente»** → solo la primera parte: lo que se puede hacer ahora.
+- **«Decime TODOS los pendientes»** → también los diferidos del final.
+
+Última revisión: 23 de diciembre de 2026.
+
+---
+
+## Lo que puedo hacer yo
+
+| | Depende de | Estado |
+|---|---|---|
+| **Git en la raíz** | nada | `create-next-app` dejó un repo adentro de `apps/web` y la raíz no tiene ninguno. Está al revés: todo el proyecto va en un repo solo |
+| **Métodos de ingreso en Clerk** | nada | activar email y teléfono. El teléfono no es opcional: el bot identifica a la gente por el número |
+| **Las rutas de la API** | nada | conectar `@arquentina/core` y la base con la web |
+| **Las pantallas** | nada | los mockups están; falta construirlas de verdad |
+| **El panel de soporte** | nada | reusar lo de `microservicios` y `lavadero-ecommerce` |
+| **Probar la transcripción de verdad** | clave de Groq | hoy está testeada contra un cliente falso |
+| **El webhook de WhatsApp** | número de prueba de Meta | lo único que no se puede empezar sin la cuenta |
+
+## Lo que depende de vos
+
+| | Para qué | Cuánto lleva |
+|---|---|---|
+| **Clave de Groq** | probar la transcripción con audio real | 2 minutos, gratis |
+| **Cuenta de Meta Business** | el número de prueba destraba el bot entero | es lo que más tarda, conviene arrancarlo ya |
+| **Cuenta de Vercel** | ver la web desde el celular | no urge, primero corre local |
+
+### Decidido y andando
+
+| | |
+|---|---|
+| Base de datos | Neon, migrada. Las 34 comprobaciones del esquema pasan |
+| Autenticación | Clerk, aplicación `arquentina`, instancia de desarrollo |
+| Dominio | `arquentina.com`, comprado en Porkbun el 23/12/2026 |
+| Transcripción | Groq con `whisper-large-v3-turbo`, detrás de una interfaz propia |
+| Sin señal | cargar un movimiento se encola en los dos planes; el modo offline completo es pago |
+| Publicidad | no se implementa |
+| Cobro | siempre por la web, nunca por las tiendas |
+| Monedas | cada obra elige las suyas en ISO 4217 |
+| Plazos | 12 meses la obra borrada, 6 los mensajes, 24 el registro de operaciones |
+
+---
+
+# Diferidos
+
+> **Esto no va en el repaso normal.** Aparece solo cuando Max pide **todos** los pendientes.
+>
+> El precio final y los legales se definen recién después de sacar las pruebas, testear todo y verificar que está funcional. Decidido por Max el 23 de diciembre de 2026, y confirmado otra vez ese mismo día.
+
+## Los datos de la sociedad
+
+**Decide:** Max con su contador.
+**Bloquea:** publicar los legales. Nada más.
+
+Faltan siete marcadores en [legales/datos.js](../legales/datos.js): `RAZON SOCIAL`, `CUIT`, `DOMICILIO`, `JURISDICCION`, `MAIL DE CONTACTO`, `FECHA DE PUBLICACION` y `DONDE ESTEN PUBLICADOS` —este último sale solo cuando exista la web.
+
+Mientras falten, `LEGALES_PUBLICADOS` queda en `false` y las páginas de legales no se enlazan desde ningún lado.
+
+Hay un cruce que conviene tener presente: **la verificación de empresa de Meta también pide CUIT.** Si el CUIT tarda, el número real de WhatsApp tarda. El de prueba no lo necesita.
+
+## El precio del plan pago
+
+**Decide:** Max.
+**Bloquea:** la pantalla de cobro y los textos de conversión.
+**Depende de:** el rate card de WhatsApp para Argentina, que Meta no publica en abierto. Sin eso no se sabe cuánto cuesta un usuario activo por mes, y el precio es una corazonada.
+**Rango estimado:** US$8 a 15 por mes, de [PLANES-Y-COSTOS.md](PLANES-Y-COSTOS.md). Al cobrarlo en pesos hay que decidir si se ajusta por inflación o se fija anual.
+
+## El `.com.ar` como defensa de marca
+
+**Decide:** Max. No bloquea nada.
+
+`arquentina.com.ar` sigue libre, $8.500 al año. Solo se compra en [nic.ar/buscar-dominio](https://nic.ar/buscar-dominio) —ningún registrador internacional lo vende— y pide CUIT con Clave Fiscal Nivel 2. Sirve para que no lo tenga otro, redirigiendo al `.com`. Mismo trámite que los legales, así que se hacen juntos.
