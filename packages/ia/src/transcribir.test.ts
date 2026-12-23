@@ -7,7 +7,7 @@ import {
   extensionDe,
   revisarAudio,
   transcriptorDeGroq,
-} from './transcribir.js';
+} from './transcribir';
 
 const audio = (bytes = 50_000) => new Uint8Array(bytes).fill(7);
 

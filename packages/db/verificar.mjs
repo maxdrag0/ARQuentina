@@ -292,6 +292,59 @@ await acepta('cuentas_que_pagan deja afuera la cortesía y la prueba', `
   select count(*)::int as cuantas from cuentas_que_pagan;
 `, { conObra: false, esperado: [{ cuantas: 0 }] });
 
+console.log('\n── El teléfono se carga después ──\n');
+
+const usuario = (campos) => `
+  insert into usuarios (clerk_id, nombre, email, ${campos.cols})
+    values ('ck', 'Juan Pérez', 'j@t.test', ${campos.vals});
+`;
+
+/* Clerk ya no pide teléfono: una cuenta recién creada no tiene. */
+await acepta('una cuenta sin teléfono', usuario({
+  cols: 'plan, plan_hasta', vals: "'pago', now() + interval '30 days'",
+}), { conObra: false });
+
+/*
+  El único sin not null deja pasar todos los nulos que haga falta. Si no,
+  la segunda persona que se registre no podría.
+*/
+await acepta('dos cuentas sin teléfono', `
+  insert into usuarios (clerk_id, nombre, email, plan, plan_hasta) values
+    ('ck1', 'Juan Pérez', 'j@t.test', 'pago', now() + interval '30 days'),
+    ('ck2', 'Ana Gómez',  'a@t.test', 'pago', now() + interval '30 days');
+`, { conObra: false });
+
+/*
+  Un teléfono verificado que no existe es un absurdo peligroso: el bot mira
+  `telefono_ok` para decidir a quién le cree.
+*/
+await rechaza('verificado sin teléfono', usuario({
+  cols: 'telefono_ok, telefono_ok_en, plan, plan_hasta',
+  vals: "true, now(), 'pago', now() + interval '30 days'",
+}), { conObra: false });
+
+await rechaza('verificado sin fecha', usuario({
+  cols: 'telefono, telefono_ok, plan, plan_hasta',
+  vals: "'+5493415550000', true, 'pago', now() + interval '30 days'",
+}), { conObra: false });
+
+await rechaza('fecha de verificación sin verificar', usuario({
+  cols: 'telefono, telefono_ok_en, plan, plan_hasta',
+  vals: "'+5493415550000', now(), 'pago', now() + interval '30 days'",
+}), { conObra: false });
+
+await acepta('un teléfono verificado como corresponde', usuario({
+  cols: 'telefono, telefono_ok, telefono_ok_en, plan, plan_hasta',
+  vals: "'+5493415550000', true, now(), 'pago', now() + interval '30 days'",
+}), { conObra: false });
+
+/* Sigue valiendo: un teléfono es una persona. */
+await rechaza('el mismo teléfono cargado por dos', `
+  insert into usuarios (clerk_id, nombre, email, telefono, plan, plan_hasta) values
+    ('ck1', 'Juan Pérez', 'j@t.test', '+5493415550000', 'pago', now() + interval '30 days'),
+    ('ck2', 'Ana Gómez',  'a@t.test', '+5493415550000', 'pago', now() + interval '30 days');
+`, { conObra: false });
+
 console.log('\n── Los rubros ──\n');
 
 await acepta('vienen los diecisiete base', `

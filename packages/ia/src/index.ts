@@ -1,2 +1,2 @@
-export * from './claude.js';
-export * from './transcribir.js';
+export * from './claude';
+export * from './transcribir';

@@ -16,8 +16,8 @@ import {
   type Material,
   type Rubro,
   type Tarea,
-} from './obra.js';
-import type { Movimiento } from './movimientos.js';
+} from './obra';
+import type { Movimiento } from './movimientos';
 
 const OBRA = 'obra-1';
 

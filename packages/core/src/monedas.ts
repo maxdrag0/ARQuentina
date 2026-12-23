@@ -15,7 +15,7 @@
      parecer que los números cambiaron.
 */
 
-import type { Resultado } from './planes.js';
+import type { Resultado } from './planes';
 
 const si: Resultado = { ok: true };
 const no = (motivo: string, mensaje: string): Resultado => ({ ok: false, motivo, mensaje });

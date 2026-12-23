@@ -7,13 +7,13 @@ import {
   totales,
   validarMovimiento,
   type Movimiento,
-} from './movimientos.js';
+} from './movimientos';
 import {
   aCentavos,
   deCentavos,
   montoSugerido,
   type MonedasDeObra,
-} from './monedas.js';
+} from './monedas';
 
 const casaPerez: MonedasDeObra = { principal: 'ARS', secundaria: 'USD', pais: 'AR' };
 const quincho: MonedasDeObra = { principal: 'ARS', secundaria: null, pais: 'AR' };

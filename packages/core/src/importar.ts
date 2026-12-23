@@ -19,9 +19,9 @@
   Todo lo que se pueda sacar del prompt y poner en código con tests, se saca.
 */
 
-import { asignarRubros, type RubroEncontrado } from './rubros.js';
-import { buscarUnidad, validarCantidad } from './unidades.js';
-import type { Rubro } from './obra.js';
+import { asignarRubros, type RubroEncontrado } from './rubros';
+import { buscarUnidad, validarCantidad } from './unidades';
+import type { Rubro } from './obra';
 
 export type ClaseImportacion = 'tareas' | 'materiales';
 

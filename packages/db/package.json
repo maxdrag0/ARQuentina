@@ -6,9 +6,16 @@
   "scripts": {
     "migrar": "node migrar.mjs",
     "verificar": "node verificar.mjs",
-    "reset": "node reset.mjs"
+    "reset": "node reset.mjs",
+    "tipos": "tsc --noEmit -p tsconfig.json"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "pg": "^8.23.1"
+  },
+  "main": "./src/index.ts",
+  "devDependencies": {
+    "@types/node": "^26.6.12",
+    "typescript": "^5.7.2"
   }
 }

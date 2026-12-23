@@ -15,7 +15,7 @@ import {
   type Cuenta,
   type Membresia,
   type Obra,
-} from './planes.js';
+} from './planes';
 
 const dia = 24 * 60 * 60 * 1000;
 const el = (iso: string) => new Date(iso);

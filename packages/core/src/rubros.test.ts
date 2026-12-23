@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { asignarRubros, buscarRubro, normalizar } from './rubros.js';
-import { RUBROS_BASE, type Rubro } from './obra.js';
+import { asignarRubros, buscarRubro, normalizar } from './rubros';
+import { RUBROS_BASE, type Rubro } from './obra';
 
 /** Los diecisiete base, como los ve una obra recién creada. */
 const rubros: Rubro[] = RUBROS_BASE.map((r, i) => ({

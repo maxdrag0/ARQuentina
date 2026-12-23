@@ -10,7 +10,7 @@
   plata y sin esperar. Esto corre en milisegundos y tiene los casos escritos.
 */
 
-import type { Rubro } from './obra.js';
+import type { Rubro } from './obra';
 
 /** Sin acentos, sin mayúsculas, sin puntuación. «Albañilería» → «albanileria». */
 export function normalizar(texto: string): string {

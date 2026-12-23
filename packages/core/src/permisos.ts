@@ -6,7 +6,7 @@
   esconder un botón no es un permiso.
 */
 
-import { esAdminEfectivo, type Membresia, type Plan, type Resultado } from './planes.js';
+import { esAdminEfectivo, type Membresia, type Plan, type Resultado } from './planes';
 
 export type Accion =
   | 'ver'

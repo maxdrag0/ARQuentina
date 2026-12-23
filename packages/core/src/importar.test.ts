@@ -6,8 +6,8 @@ import {
   revisar,
   sePuedeConfirmarDeUna,
   type RespuestaCruda,
-} from './importar.js';
-import { RUBROS_BASE, type Rubro } from './obra.js';
+} from './importar';
+import { RUBROS_BASE, type Rubro } from './obra';
 
 const rubros: Rubro[] = RUBROS_BASE.map((r, i) => ({
   id: `r-${i}`,

@@ -9,7 +9,7 @@
   sale de ellos— vive en monedas.ts.
 */
 
-import type { Resultado } from './planes.js';
+import type { Resultado } from './planes';
 import {
   DECIMALES_MAXIMOS,
   decimalesDe,
@@ -17,7 +17,7 @@ import {
   type Centavos,
   type MonedasDeObra,
   type Pata,
-} from './monedas.js';
+} from './monedas';
 
 const si: Resultado = { ok: true };
 const no = (motivo: string, mensaje: string): Resultado => ({ ok: false, motivo, mensaje });

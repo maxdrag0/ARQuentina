@@ -8,8 +8,8 @@ import {
   normalizarUnidad,
   sePideEntera,
   validarCantidad,
-} from './unidades.js';
-import { validarMaterial } from './obra.js';
+} from './unidades';
+import { validarMaterial } from './obra';
 
 describe('reconocer la unidad', () => {
   it.each([

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { limites, type Membresia } from './planes.js';
-import { puede, type Accion, type Contexto } from './permisos.js';
+import { limites, type Membresia } from './planes';
+import { puede, type Accion, type Contexto } from './permisos';
 
 const membresia = (rol: 'admin' | 'miembro', suspendida = false): Membresia => ({
   obraId: 'o1',

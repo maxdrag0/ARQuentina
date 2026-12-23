@@ -6,9 +6,9 @@
   material comprado no pueda mentir sobre qué egreso lo pagó.
 */
 
-import { validarCantidad } from './unidades.js';
-import type { Resultado } from './planes.js';
-import type { Movimiento } from './movimientos.js';
+import { validarCantidad } from './unidades';
+import type { Resultado } from './planes';
+import type { Movimiento } from './movimientos';
 
 const si: Resultado = { ok: true };
 const no = (motivo: string, mensaje: string): Resultado => ({ ok: false, motivo, mensaje });

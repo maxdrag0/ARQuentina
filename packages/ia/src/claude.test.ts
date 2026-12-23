@@ -7,7 +7,7 @@ import {
   costoEnDolares,
   interpretar,
   type ClienteClaude,
-} from './claude.js';
+} from './claude';
 
 const rubros: Rubro[] = RUBROS_BASE.map((r, i) => ({
   id: `r-${i}`,

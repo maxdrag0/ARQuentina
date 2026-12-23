@@ -9,5 +9,8 @@
   "scripts": {
     "test": "npm run test --workspaces --if-present",
     "tipos": "npm run tipos --workspaces --if-present"
+  },
+  "devDependencies": {
+    "tsx": "^4.23.16"
   }
 }

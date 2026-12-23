@@ -19,8 +19,8 @@
   suma a ningún libro. Tres resuelve 1,250 tn de hierro sin costar nada.
 */
 
-import type { Resultado } from './planes.js';
-import { decimalesDe } from './monedas.js';
+import type { Resultado } from './planes';
+import { decimalesDe } from './monedas';
 
 const si: Resultado = { ok: true };
 const no = (motivo: string, mensaje: string): Resultado => ({ ok: false, motivo, mensaje });

@@ -12,7 +12,7 @@ import {
   suspenderPorBajaDePlan,
   type Membresia,
   type Obra,
-} from './planes.js';
+} from './planes';
 
 const MAXI = 'u-maxi';
 const LAURA = 'u-laura';
