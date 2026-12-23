@@ -159,3 +159,116 @@ export async function crearObra(datos: ObraNueva): Promise<string> {
   await s.transaction(consultas);
   return obraId;
 }
+
+export interface ObraConDetalle extends ObraEnLista {
+  creadaEn: Date;
+}
+
+/*
+  Una obra, SOLO si quien pregunta es miembro.
+
+  El `join` con `obra_miembros` no es para traer el rol: es el permiso. Sin él,
+  cualquiera que adivine un id vería la obra entera, con los montos. Devolver
+  `null` cuando no es miembro hace que la pantalla muestre "no existe", que es
+  lo correcto: a quien no tiene nada que ver no se le confirma ni que existe.
+*/
+export async function obraPara(
+  obraId: string,
+  usuarioId: string,
+): Promise<ObraConDetalle | null> {
+  const filas = await sql()`
+    select o.id, o.nombre, o.tipo::text, o.direccion, o.ciudad, o.pais,
+           o.moneda_principal, o.moneda_secundaria, o.creada_en,
+           es_admin_efectivo(o.id, m.usuario_id) as es_admin,
+           coalesce((
+             select json_agg(json_build_object('moneda', s.moneda,
+                                               'saldo',  s.saldo::text)
+                             order by s.moneda)
+               from saldos_obra s where s.obra_id = o.id
+           ), '[]'::json) as saldos,
+           (select count(*) from tareas t
+             where t.obra_id = o.id and t.eliminada_en is null
+               and t.hecha_en is null)::int as tareas_pendientes,
+           (select count(*) from tareas t
+             where t.obra_id = o.id and t.eliminada_en is null
+               and t.hecha_en is not null)::int as tareas_hechas
+      from obras o
+      join obra_miembros m on m.obra_id = o.id and m.usuario_id = ${usuarioId}
+     where o.id = ${obraId} and o.archivada_en is null;
+  `;
+  const f = filas[0];
+  if (!f) return null;
+  return {
+    id: f.id,
+    nombre: f.nombre,
+    tipo: f.tipo,
+    direccion: f.direccion,
+    ciudad: f.ciudad,
+    pais: f.pais,
+    monedaPrincipal: f.moneda_principal,
+    monedaSecundaria: f.moneda_secundaria,
+    esAdmin: f.es_admin,
+    saldos: f.saldos,
+    tareasPendientes: f.tareas_pendientes,
+    tareasHechas: f.tareas_hechas,
+    creadaEn: new Date(f.creada_en),
+  };
+}
+
+export interface PataDeMovimiento {
+  moneda: string;
+  monto: string;
+}
+
+export interface MovimientoEnLista {
+  id: string;
+  tipo: 'presupuesto' | 'ingreso' | 'egreso' | 'cambio';
+  fecha: string;
+  concepto: string;
+  rubro: string | null;
+  cotizacion: string | null;
+  anulado: boolean;
+  motivoAnulado: string | null;
+  cargadoPor: string;
+  patas: PataDeMovimiento[];
+}
+
+/*
+  Los movimientos de una obra, los anulados incluidos.
+
+  Un movimiento anulado se muestra tachado, no se esconde: el libro es un
+  registro, y una plata que estuvo y se dio de baja es información. Los saldos
+  sí lo ignoran, que es lo que hace la vista `saldos_obra`.
+*/
+export async function movimientosDe(obraId: string): Promise<MovimientoEnLista[]> {
+  const filas = await sql()`
+    select m.id, m.tipo::text, m.fecha::text, m.concepto,
+           r.nombre as rubro, m.cotizacion::text, m.motivo_anulado,
+           m.anulado_en is not null as anulado,
+           u.nombre as cargado_por,
+           coalesce((
+             select json_agg(json_build_object('moneda', p.moneda,
+                                               'monto',  p.monto::text)
+                             order by p.monto desc)
+               from movimiento_patas p where p.movimiento_id = m.id
+           ), '[]'::json) as patas
+      from movimientos m
+      join usuarios u on u.id = m.creado_por
+      left join rubros r on r.id = m.rubro_id
+     where m.obra_id = ${obraId}
+     order by m.fecha desc, m.creado_en desc
+     limit 100;
+  `;
+  return filas.map((f) => ({
+    id: f.id,
+    tipo: f.tipo,
+    fecha: f.fecha,
+    concepto: f.concepto,
+    rubro: f.rubro,
+    cotizacion: f.cotizacion,
+    anulado: f.anulado,
+    motivoAnulado: f.motivo_anulado,
+    cargadoPor: f.cargado_por,
+    patas: f.patas,
+  }));
+}
