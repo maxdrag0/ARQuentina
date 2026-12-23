@@ -231,3 +231,138 @@ describe('lo que cuesta', () => {
     expect(costoEnDolaresGemini({ tokensEntrada: 0, tokensSalida: 0 })).toBe(0);
   });
 });
+
+// ─────────────────────────────────────── leer un comprobante de una foto
+
+import { lectorDeGemini } from './gemini';
+import { IMAGEN_MAXIMA, ImagenInvalida } from './imagenes';
+
+const foto = (bytes = 500_000) => new Uint8Array(bytes).fill(7);
+const monedas = { principal: 'ARS', secundaria: 'USD', pais: 'AR' };
+const hoy = new Date(2026, 11, 23);
+
+const comprobanteCrudo = {
+  comercio: 'Ferretería San Martín',
+  total: 1815,
+  moneda: 'ARS',
+  fecha: '2026-12-23',
+  numero: 'B 0003-00001234',
+  rubro: 'Herrería',
+  renglones: [
+    { descripcion: 'Tornillos x5', importe: 1000 },
+    { descripcion: 'Tuercas x5', importe: 500 },
+  ],
+};
+
+const leeComprobante = (datos: unknown, finishReason = 'STOP') =>
+  fetchQueDevuelve({
+    candidates: [
+      { content: { parts: [{ text: JSON.stringify(datos) }] }, finishReason },
+    ],
+    usageMetadata: { promptTokenCount: 900, candidatesTokenCount: 200 },
+  });
+
+const leer = (f: ReturnType<typeof vi.fn>, imagen = foto(), mime = 'image/jpeg') =>
+  lectorDeGemini({ apiKey: 'test', fetch: f as unknown as typeof fetch })({
+    imagen, mime, rubros, monedas, hoy,
+  });
+
+describe('leer una factura de una foto', () => {
+  it('propone un egreso con el total que se pagó', async () => {
+    const r = await leer(leeComprobante(comprobanteCrudo));
+    expect(r.egreso.concepto).toBe('Compra en Ferretería San Martín');
+    expect(r.egreso.total).toBe(181500); // centavos
+    expect(r.egreso.listoParaGuardar).toBe(true);
+    expect(r.tokensEntrada).toBe(900);
+  });
+
+  /*
+    Lo que justifica la función entera: en una factura A los renglones van en
+    neto y el total lleva IVA. Si se cargaran los renglones, el libro quedaría
+    21% corto en cada compra.
+  */
+  it('carga el total, nunca la suma de los renglones', async () => {
+    const r = await leer(leeComprobante(comprobanteCrudo));
+    expect(r.egreso.total).toBe(181500);
+    expect(r.egreso.total).not.toBe(150000);
+    expect(r.egreso.avisos.map((a) => a.motivo)).toContain('renglones_no_suman');
+  });
+
+  it('manda la foto y le pide JSON con el esquema traducido', async () => {
+    const f = leeComprobante(comprobanteCrudo);
+    await leer(f);
+    const cuerpo = cuerpoDe(f);
+    expect(cuerpo.contents[0].parts[0].inline_data.mime_type).toBe('image/jpeg');
+    expect(cuerpo.contents[0].parts[0].inline_data.data.length).toBeGreaterThan(0);
+    expect(cuerpo.generationConfig.responseMimeType).toBe('application/json');
+    expect(cuerpo.generationConfig.temperature).toBe(0);
+    expect(JSON.stringify(cuerpo.generationConfig.responseSchema))
+      .not.toContain('additionalProperties');
+  });
+
+  it('le dice en las instrucciones que el total no se calcula sumando', async () => {
+    const f = leeComprobante(comprobanteCrudo);
+    await leer(f);
+    const instrucciones = cuerpoDe(f).system_instruction.parts[0].text;
+    expect(instrucciones).toContain('factura A');
+    expect(instrucciones).toContain('Nunca lo calcules sumando renglones');
+  });
+
+  it('la clave va en el header, no en la URL', async () => {
+    const f = leeComprobante(comprobanteCrudo);
+    await leer(f);
+    const llamada = f.mock.calls[0]!;
+    expect(String(llamada[0])).not.toContain('test');
+    expect((llamada[1] as RequestInit).headers).toMatchObject({ 'x-goog-api-key': 'test' });
+  });
+
+  it('una foto que no es comprobante no propone nada guardable', async () => {
+    const r = await leer(leeComprobante({
+      comercio: null, total: null, moneda: null, fecha: null,
+      numero: null, rubro: null, renglones: [],
+    }));
+    expect(r.egreso.listoParaGuardar).toBe(false);
+    expect(r.egreso.avisos.map((a) => a.motivo)).toContain('sin_total');
+  });
+
+  /*
+    La IA puede devolver renglones en null en vez de una lista vacía. Se
+    normaliza acá para que core reciba lo que su tipo promete.
+  */
+  it('aguanta que los renglones vengan en null', async () => {
+    const r = await leer(leeComprobante({ ...comprobanteCrudo, renglones: null }));
+    expect(r.egreso.renglones).toEqual([]);
+    expect(r.egreso.listoParaGuardar).toBe(true);
+  });
+
+  it('no gasta la llamada con un formato que no se puede leer', async () => {
+    const f = leeComprobante(comprobanteCrudo);
+    await expect(leer(f, foto(), 'image/heic')).rejects.toBeInstanceOf(ImagenInvalida);
+    await expect(leer(f, foto(), 'application/pdf')).rejects.toBeInstanceOf(ImagenInvalida);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('no gasta la llamada con una foto que no entra', async () => {
+    const f = leeComprobante(comprobanteCrudo);
+    await expect(leer(f, foto(IMAGEN_MAXIMA + 1))).rejects.toBeInstanceOf(ImagenInvalida);
+    expect(f).not.toHaveBeenCalled();
+  });
+
+  it('una respuesta cortada es un error, no medio comprobante', async () => {
+    const f = leeComprobante(comprobanteCrudo, 'MAX_TOKENS');
+    await expect(leer(f)).rejects.toMatchObject({ motivo: 'corte_max_tokens' });
+  });
+
+  it('un JSON roto se puede reintentar', async () => {
+    const f = fetchQueDevuelve({
+      candidates: [{ content: { parts: [{ text: '{"total":' }] }, finishReason: 'STOP' }],
+    });
+    await expect(leer(f)).rejects.toMatchObject({ motivo: 'json_invalido', reintentable: true });
+  });
+
+  it('guarda lo crudo para poder revisar un error después', async () => {
+    const r = await leer(leeComprobante(comprobanteCrudo));
+    expect(r.crudo.total).toBe(1815);
+    expect(r.crudo.comercio).toBe('Ferretería San Martín');
+  });
+});
