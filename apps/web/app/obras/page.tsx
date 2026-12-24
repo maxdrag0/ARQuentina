@@ -6,6 +6,7 @@ import { formatear, nombreDelTipo } from '@arquentina/core';
 import { BOTON, Pantalla, ROTULO, Vacio } from '@/components/ui';
 import { redirect } from 'next/navigation';
 import { usuarioActual } from '@/lib/sesion';
+import { esDeSoporte } from '@/lib/soporte';
 
 export default function MisObras() {
   return (
@@ -55,6 +56,9 @@ async function Contenido() {
           <div className="min-w-0">
             <h1 className="ancho-titulo text-[26px] font-semibold leading-none">Mis obras</h1>
             <p className="mt-1 text-xs text-apagado">Hola, {usuario.nombre}</p>
+            {/* El botón existe solo si el claim del token lo dice. A quien no
+                es de soporte no se le cuenta que el panel existe. */}
+            <BotonDeSoporte />
           </div>
           <Link href="/obras/nueva" className={`${BOTON.principal} shrink-0`}>
             Crear obra
@@ -183,4 +187,17 @@ function Tarjeta({ obra }: { obra: ObraEnLista }) {
 function colorDeSaldo(saldo: string, posicion: number): string {
   if (Number(saldo) < 0) return 'text-ladrillo';
   return posicion === 0 ? 'text-oro' : 'text-verde';
+}
+
+async function BotonDeSoporte() {
+  if (!(await esDeSoporte())) return null;
+
+  return (
+    <Link
+      href="/soporte"
+      className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-oro px-2 py-1 text-[11px] font-semibold text-oro transition-colors hover:bg-papel-oro"
+    >
+      Panel de soporte
+    </Link>
+  );
 }

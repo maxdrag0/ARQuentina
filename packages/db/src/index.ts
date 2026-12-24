@@ -6,3 +6,4 @@ export * from './obras';
 export * from './movimientos';
 export * from './tareas';
 export * from './miembros';
+export * from './soporte';
