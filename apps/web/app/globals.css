@@ -84,6 +84,19 @@ body {
   títulos van un punto más anchos y los montos más todavía. Es lo que les da
   el aire de plano de obra en vez de página web.
 */
+/*
+  Tailwind v4 dejó los botones con el cursor de flecha. Es un cambio de ellos,
+  no una decisión de diseño: en la web un botón se señala con la manito, y sin
+  eso la mitad de la pantalla parece texto. Va acá y no en cada clase para que
+  también valga para los botones de Clerk, que no pasan por las nuestras.
+*/
+button:not(:disabled),
+[role='button']:not([aria-disabled='true']),
+label:has(> input[type='file']),
+summary {
+  cursor: pointer;
+}
+
 .ancho-titulo { font-variation-settings: 'wdth' 108; letter-spacing: -0.4px; }
 .ancho-cifra { font-variation-settings: 'wdth' 114; letter-spacing: -0.5px; }
 .ancho-rotulo { font-variation-settings: 'wdth' 90; }

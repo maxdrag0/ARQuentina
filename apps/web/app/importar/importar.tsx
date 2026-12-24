@@ -2,7 +2,13 @@
 
 import { useRef, useState, useTransition } from 'react';
 import Link from 'next/link';
-import { paraElegir, type ClaseImportacion, type ItemPropuesto, type Rubro } from '@arquentina/core';
+import {
+  leerCantidad,
+  paraElegir,
+  type ClaseImportacion,
+  type ItemPropuesto,
+  type Rubro,
+} from '@arquentina/core';
 import { Aviso, BOTON, CAMPO, ETIQUETA, Error_, ROTULO, Tarjeta } from '@/components/ui';
 import { confirmar, leerDePlanilla, leerTexto, type Propuesta } from './acciones';
 
@@ -263,14 +269,12 @@ function ConPlanilla({
       <Tarjeta className="mt-3 px-4 py-3.5">
         <p className={ROTULO}>Primero, la planilla</p>
         <p className="mt-1 text-xs leading-relaxed text-apagado">
-          Bajala, llenala con tus {nombres.varias} y volvé acá a subirla. Ya trae las columnas y
-          un ejemplo. También se la podés pasar al contratista para que la complete.
+          Una sola planilla con dos hojas: <strong className="font-semibold text-tinta">Tareas</strong>{' '}
+          y <strong className="font-semibold text-tinta">Materiales</strong>. Llenás la que
+          necesites, o las dos. Guardala y reusala en cada obra, o mandásela al contratista para
+          que la complete.
         </p>
-        <a
-          href={`/planilla/${clase}`}
-          download
-          className={`${BOTON.grande} mt-3 inline-flex`}
-        >
+        <a href="/planilla" download className={`${BOTON.grande} mt-3 inline-flex`}>
           Descargar la planilla base
         </a>
         <p className="mt-2 text-[11px] text-apagado">
@@ -305,7 +309,9 @@ function ConPlanilla({
           </button>
 
           <p className="mt-2 text-[11px] leading-relaxed text-apagado">
-            Lo que esté arriba del encabezado oscuro no se importa: ahí está el ejemplo.
+            Leemos las dos hojas. Si además de {nombres.varias} cargaste lo otro, te lo
+            preguntamos antes de guardar nada. Lo que esté arriba del encabezado oscuro no se
+            importa: ahí está el ejemplo.
           </p>
         </Tarjeta>
       </form>
@@ -339,28 +345,75 @@ function Confirmacion({
   onVolver: () => void;
 }) {
   const [items, setItems] = useState(() => (propuesta.items ?? []).map(aFila));
+  const [otros, setOtros] = useState(() => (propuesta.tambien?.items ?? []).map(aFila));
+  /*
+    Arranca tildado cuando esta clase vino vacía y la otra no: ahí no hay
+    ninguna duda de qué quiso subir la persona. Si las dos tienen algo, parte
+    sin tildar, porque entró por una puerta y lo otro es una pregunta.
+  */
+  const [tambienLosOtros, setTambienLosOtros] = useState(
+    () => (propuesta.items?.length ?? 0) === 0 && (propuesta.tambien?.items.length ?? 0) > 0,
+  );
   const [error, setError] = useState<string | null>(null);
-  const [listo, setListo] = useState<number | null>(null);
+  const [listo, setListo] = useState<Partial<Record<ClaseImportacion, number>> | null>(null);
+  const [fallo, setFallo] = useState<string | null>(null);
   const [yendo, empezar] = useTransition();
 
   const nombres = COMO_SE_LLAMA[clase];
+  const otraClase: ClaseImportacion = clase === 'tareas' ? 'materiales' : 'tareas';
+  const otraCosa = COMO_SE_LLAMA[otraClase];
   const ordenados = paraElegir(rubros);
   const porMirar = items.filter((i) => i.avisos.length > 0 && !i.rubroId).length;
+
+  const cuantosOtros = tambienLosOtros ? otros.length : 0;
+  const nadaQueAgregar = items.length === 0 && cuantosOtros === 0;
+
+  /* Lo que dice la barra de abajo: lo que va a entrar, no lo que se leyó. */
+  const cuentaDeAbajo = [
+    items.length > 0 ? `${items.length} ${items.length === 1 ? nombres.una : nombres.varias}` : '',
+    cuantosOtros > 0
+      ? `${cuantosOtros} ${cuantosOtros === 1 ? otraCosa.una : otraCosa.varias}`
+      : '',
+  ]
+    .filter(Boolean)
+    .join(' y ') || 'Nada para agregar';
 
   function cambiar(indice: number, cambio: Partial<Fila>) {
     setItems((previos) => previos.map((i, j) => (j === indice ? { ...i, ...cambio } : i)));
   }
 
   if (listo !== null) {
+    const entraron = (['tareas', 'materiales'] as const)
+      .filter((c) => (listo[c] ?? 0) > 0)
+      .map((c) => `${listo[c]} ${listo[c] === 1 ? COMO_SE_LLAMA[c].una : COMO_SE_LLAMA[c].varias}`);
+
     return (
       <Tarjeta className="mt-4 px-4 py-6 text-center">
         <p className="ancho-titulo text-[19px] font-bold text-verde">
-          {listo === 1 ? `Entró 1 ${nombres.una}` : `Entraron ${listo} ${nombres.varias}`}
+          {entraron.length === 1 ? `Entraron ${entraron[0]}` : `Entraron ${entraron.join(' y ')}`}
         </p>
         <p className="mt-1 text-[13px] text-apagado">Ya están en la obra, por rubro.</p>
-        <Link href={`/obras/${obraId}/${clase}`} className={`${BOTON.principal} mt-4 inline-flex`}>
-          Ver {clase === 'tareas' ? 'las tareas' : 'los materiales'}
-        </Link>
+
+        {/* Lo que quedó afuera se dice acá y no en otra pantalla: lo primero
+            que hay que saber es qué entró y qué no, sin tener que buscarlo. */}
+        {fallo && (
+          <p className="mx-auto mt-3 max-w-xs rounded-md border border-oro-suave bg-papel-oro px-3 py-2 text-xs leading-relaxed text-oro">
+            {fallo}
+          </p>
+        )}
+        <div className="mt-4 flex flex-wrap justify-center gap-2">
+          {(['tareas', 'materiales'] as const)
+            .filter((c) => (listo[c] ?? 0) > 0)
+            .map((c) => (
+              <Link
+                key={c}
+                href={`/obras/${obraId}/${c}`}
+                className={c === clase ? BOTON.principal : BOTON.secundario}
+              >
+                Ver {c === 'tareas' ? 'las tareas' : 'los materiales'}
+              </Link>
+            ))}
+        </div>
       </Tarjeta>
     );
   }
@@ -481,30 +534,96 @@ function Confirmacion({
         ))}
       </ul>
 
+      {/*
+        Lo que vino en la otra hoja del mismo archivo.
+
+        Va abajo de la lista y no arriba: la pregunta es sobre algo de más, y
+        ponerla primero haría dudar de si lo que se pidió está. Parte sin
+        tildar cuando las dos hojas trajeron algo, para que agregar lo otro
+        sea una decisión y no un descuido.
+      */}
+      {otros.length > 0 && (
+        <div className="mt-3 rounded-md border border-oro-suave bg-papel-oro px-4 py-3.5">
+          <label className="flex cursor-pointer items-start gap-2.5">
+            <input
+              type="checkbox"
+              checked={tambienLosOtros}
+              onChange={(e) => setTambienLosOtros(e.target.checked)}
+              className="mt-0.5 h-4 w-4 shrink-0 accent-oro"
+            />
+            <span className="min-w-0">
+              <span className="block text-[13px] font-semibold">
+                {items.length === 0
+                  ? `No vemos ${nombres.varias} en la planilla, pero sí ${otros.length} ${
+                      otros.length === 1 ? otraCosa.una : otraCosa.varias
+                    }`
+                  : `Además hay ${otros.length} ${
+                      otros.length === 1 ? otraCosa.una : otraCosa.varias
+                    } en la planilla`}
+              </span>
+              <span className="mt-0.5 block text-xs leading-relaxed text-apagado">
+                {tambienLosOtros
+                  ? `Se van a agregar junto con ${items.length > 0 ? 'lo otro' : 'esto'}.`
+                  : 'Tildalo si también los querés crear.'}
+              </span>
+            </span>
+          </label>
+
+          {tambienLosOtros && (
+            <ul className="mt-2.5 space-y-1 border-t border-oro-suave pt-2.5">
+              {otros.map((o, i) => (
+                <li key={i} className="flex items-start justify-between gap-2 text-xs">
+                  <span className="min-w-0 break-words">
+                    {o.descripcion}
+                    {o.cantidad && (
+                      <span className="text-apagado">
+                        {' '}
+                        · {o.cantidad}
+                        {o.unidad ? ` ${o.unidad}` : ''}
+                      </span>
+                    )}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setOtros((previos) => previos.filter((_, j) => j !== i))}
+                    aria-label={`Sacar ${o.descripcion}`}
+                    className="shrink-0 text-apagado hover:text-ladrillo"
+                  >
+                    <span aria-hidden>✕</span>
+                  </button>
+                </li>
+              ))}
+            </ul>
+          )}
+
+          {propuesta.tambien?.aviso && (
+            <p className="mt-2 text-[11px] leading-relaxed text-apagado">
+              {propuesta.tambien.aviso}
+            </p>
+          )}
+        </div>
+      )}
+
       <div className="fixed inset-x-0 bottom-0 z-20 border-t border-linea bg-papel px-4 py-2.5">
         <div className="mx-auto flex max-w-2xl items-center justify-between gap-3">
-          <p className="text-[13px] font-semibold">
-            {items.length} {items.length === 1 ? nombres.una : nombres.varias}
-          </p>
+          <p className="min-w-0 text-[13px] font-semibold">{cuentaDeAbajo}</p>
           <button
             type="button"
-            disabled={yendo || items.length === 0}
+            disabled={yendo || nadaQueAgregar}
             onClick={() =>
               empezar(async () => {
                 setError(null);
-                const r = await confirmar(
-                  obraId,
-                  clase,
-                  propuesta.origen ?? 'texto',
-                  items.map((i) => ({
-                    descripcion: i.descripcion,
-                    rubroId: i.rubroId,
-                    cantidad: i.cantidad.trim() || null,
-                    unidad: i.unidad.trim() || null,
-                  })),
-                );
+                const r = await confirmar(obraId, propuesta.origen ?? 'texto', [
+                  { clase, items: items.map(aGuardar) },
+                  ...(tambienLosOtros && otros.length > 0
+                    ? [{ clase: otraClase, items: otros.map(aGuardar) }]
+                    : []),
+                ]);
                 if (r.error) setError(r.error);
-                else setListo(r.cuantos ?? 0);
+                else {
+                  setFallo(r.fallo ?? null);
+                  setListo(r.cuantos ?? {});
+                }
               })
             }
             className={BOTON.principal}
@@ -515,6 +634,29 @@ function Confirmacion({
       </div>
     </>
   );
+}
+
+/*
+  De lo que se edita en pantalla a lo que entiende la acción.
+
+  La cantidad se edita como texto —"2,5" con coma, que es como se escribe
+  acá— y la base la quiere con punto. La traducción la hace `leerCantidad`,
+  la misma que usa el formulario de a uno: si cada camino leyera a su manera,
+  "1.250" sería mil doscientos cincuenta por un lado y uno con veinticinco
+  por el otro.
+
+  Una cantidad que no se entiende va como null y no revienta: la unidad es
+  opcional, y un renglón sin cantidad es un material igual.
+*/
+function aGuardar(fila: Fila) {
+  const cantidad = leerCantidad(fila.cantidad);
+
+  return {
+    descripcion: fila.descripcion,
+    rubroId: fila.rubroId,
+    cantidad: cantidad === null ? null : String(cantidad),
+    unidad: fila.unidad.trim() || null,
+  };
 }
 
 interface Fila {

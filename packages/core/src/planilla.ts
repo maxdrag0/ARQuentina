@@ -18,7 +18,11 @@
 */
 
 import type { ClaseImportacion, ItemCrudo, RespuestaCruda } from './importar';
-import { MAXIMO_DE_FILAS } from './xlsx';
+import { leerCantidad } from './unidades';
+import { MAXIMO_DE_FILAS, type HojaDePlanilla, type HojaLeida } from './xlsx';
+
+/* Las dos clases, en el orden en que van las hojas del libro. */
+const CLASES = ['tareas', 'materiales'] as const satisfies readonly ClaseImportacion[];
 
 export interface DefinicionDeColumna {
   /** Cómo se llama en la planilla que generamos. */
@@ -141,7 +145,8 @@ export function leerFilasDePlanilla(
         decisión ya está tomada y testeada.
       */
       const cantidad = leer('Cantidad');
-      crudo.cantidad = cantidad === null ? null : Number(cantidad.replace(/\./g, '').replace(',', '.'));
+      /* La misma lectura que el formulario: punto para miles, coma para decimales. */
+      crudo.cantidad = cantidad === null ? null : leerCantidad(cantidad);
       if (crudo.cantidad !== null && !Number.isFinite(crudo.cantidad)) crudo.cantidad = null;
       crudo.unidad = leer('Unidad');
     }
@@ -193,4 +198,91 @@ function buscarEncabezado(
   }
 
   return null;
+}
+
+/* ───────────────────────────────────────────── el libro de dos hojas ── */
+
+/**
+ * Las dos hojas de la planilla base, para `armarLibro`.
+ *
+ * Un solo archivo con las dos: quien lo baja lo guarda y lo reusa sin tener
+ * que acordarse de cuál era cuál, y se lo puede mandar entero al contratista.
+ */
+export const HOJAS_DE_PLANILLA: readonly HojaDePlanilla[] = CLASES.map((clase) => ({
+  nombre: clase === 'tareas' ? 'Tareas' : 'Materiales',
+  titulo: `ARQuentina · ${TITULO_DE_PLANILLA[clase]}`,
+  instruccion: INSTRUCCION_DE_PLANILLA,
+  columnas: COLUMNAS[clase],
+  ejemplos: EJEMPLOS[clase],
+  filasEnBlanco: 60,
+}));
+
+export interface LibroLeido {
+  tareas: PlanillaLeida | null;
+  materiales: PlanillaLeida | null;
+  /** Hojas que no pudimos clasificar, por su nombre, para poder avisarlo. */
+  hojasIgnoradas: string[];
+}
+
+/**
+ * Lee las dos clases de un mismo libro.
+ *
+ * Primero por el nombre de la hoja, que es lo que trae nuestra planilla.
+ * Si el nombre no dice nada —alguien la renombró, o armó la suya— se mira el
+ * encabezado: una hoja con columna de cantidad o de unidad son materiales, y
+ * si no, tareas. Sin esa segunda vuelta, renombrar una hoja rompería la
+ * importación sin ninguna razón visible para quien lo hizo.
+ */
+export function leerLibroDePlanilla(hojas: readonly HojaLeida[]): LibroLeido {
+  const libro: LibroLeido = { tareas: null, materiales: null, hojasIgnoradas: [] };
+
+  for (const hoja of hojas) {
+    const clase = clasificar(hoja);
+
+    if (!clase) {
+      libro.hojasIgnoradas.push(hoja.nombre || 'una hoja sin nombre');
+      continue;
+    }
+
+    /*
+      Si ya hay una hoja de esa clase, la segunda se ignora en vez de pisarla
+      ni de mezclarse. Un libro con dos hojas de tareas es un archivo que
+      alguien duplicó, y adivinar cuál vale es peor que decirlo.
+    */
+    if (libro[clase]) {
+      libro.hojasIgnoradas.push(hoja.nombre || 'una hoja sin nombre');
+      continue;
+    }
+
+    try {
+      libro[clase] = leerFilasDePlanilla(hoja.filas, clase);
+    } catch {
+      /* Sin encabezado reconocible no hay nada que leer. Se avisa y sigue. */
+      libro.hojasIgnoradas.push(hoja.nombre || 'una hoja sin nombre');
+    }
+  }
+
+  return libro;
+}
+
+function clasificar(hoja: HojaLeida): ClaseImportacion | null {
+  const nombre = comoSeCompara(hoja.nombre);
+  if (nombre.startsWith('tarea')) return 'tareas';
+  if (nombre.startsWith('material')) return 'materiales';
+
+  /*
+    El nombre no dice nada: lo decide el encabezado. Se prueba primero con
+    las columnas de materiales, porque las de tareas son un subconjunto: una
+    hoja de materiales tiene descripción igual que una de tareas, así que
+    probar tareas primero se quedaría con todas.
+  */
+  const comoMateriales = buscarEncabezado(hoja.filas, COLUMNAS.materiales);
+  if (comoMateriales && tieneCantidadOUnidad(comoMateriales.donde)) return 'materiales';
+
+  return buscarEncabezado(hoja.filas, COLUMNAS.tareas) ? 'tareas' : null;
+}
+
+/* Lo que separa una hoja de materiales de una de tareas. */
+function tieneCantidadOUnidad(donde: Record<string, number>): boolean {
+  return donde['Cantidad'] !== undefined || donde['Unidad'] !== undefined;
 }

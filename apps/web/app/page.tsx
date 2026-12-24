@@ -70,7 +70,7 @@ async function BotonDeEntrada() {
   }
 
   return (
-    <SignInButton>
+    <SignInButton forceRedirectUrl="/obras">
       <button className="rounded-md border border-apagado-claro px-3 py-1.5 text-[13px] font-semibold text-claro transition-colors hover:border-claro">
         Entrar
       </button>
@@ -92,12 +92,16 @@ function Principio() {
         los que trabajan en ella: el arquitecto, la constructora, el proveedor y el cliente.
       </p>
 
-      <div className="mt-7 flex flex-wrap gap-2">
-        <SignUpButton>
-          <button className={BOTON.grande}>Crear una cuenta</button>
+      <div className="mt-7 flex flex-col gap-2 sm:flex-row">
+        {/* forceRedirectUrl y no la variable de entorno: adónde va alguien
+            después de entrar es parte de la app, no de la configuración. */}
+        <SignUpButton forceRedirectUrl="/obras">
+          <button className={`${BOTON.grande} sm:w-auto sm:px-7`}>Crear una cuenta</button>
         </SignUpButton>
-        <SignInButton>
-          <button className={BOTON.secundario}>Ya tengo cuenta</button>
+        <SignInButton forceRedirectUrl="/obras">
+          <button className={`${BOTON.secundario} min-h-11 w-full text-[15px] sm:w-auto sm:px-7`}>
+            Ya tengo cuenta
+          </button>
         </SignInButton>
       </div>
 
@@ -321,12 +325,16 @@ function Final() {
         administra otro no tiene límite ni cuesta nada. Al registrarte arrancás con un mes con
         todas las funciones.
       </p>
-      <div className="mt-7 flex flex-wrap gap-2">
-        <SignUpButton>
-          <button className={BOTON.grande}>Crear una cuenta</button>
+      <div className="mt-7 flex flex-col gap-2 sm:flex-row">
+        {/* forceRedirectUrl y no la variable de entorno: adónde va alguien
+            después de entrar es parte de la app, no de la configuración. */}
+        <SignUpButton forceRedirectUrl="/obras">
+          <button className={`${BOTON.grande} sm:w-auto sm:px-7`}>Crear una cuenta</button>
         </SignUpButton>
-        <SignInButton>
-          <button className={BOTON.secundario}>Ya tengo cuenta</button>
+        <SignInButton forceRedirectUrl="/obras">
+          <button className={`${BOTON.secundario} min-h-11 w-full text-[15px] sm:w-auto sm:px-7`}>
+            Ya tengo cuenta
+          </button>
         </SignInButton>
       </div>
     </section>

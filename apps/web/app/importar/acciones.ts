@@ -4,10 +4,11 @@ import { revalidatePath } from 'next/cache';
 import {
   MAXIMO_DE_FILAS,
   PlanillaIlegible,
+  type PlanillaLeida,
   PlanillaSinColumnas,
 
-  leerFilasDePlanilla,
-  leerPlanilla,
+  leerHojas,
+  leerLibroDePlanilla,
   revisar,
   type ClaseImportacion,
   type ItemPropuesto,
@@ -27,6 +28,18 @@ export interface Propuesta {
   origen?: 'texto' | 'planilla';
   aviso?: string;
   error?: string;
+  /*
+    Lo que vino en la otra hoja del mismo archivo.
+
+    Existe porque la planilla trae las dos: quien está en tareas y sube el
+    libro entero también trajo sus materiales, y descartarlos en silencio
+    sería hacerle subir el mismo archivo dos veces sin decírselo.
+  */
+  tambien?: {
+    clase: ClaseImportacion;
+    items: ItemPropuesto[];
+    aviso?: string;
+  };
 }
 
 /** Lo máximo que puede pesar una planilla. Una lista de obra no llega ni cerca. */
@@ -122,93 +135,161 @@ export async function leerDePlanilla(
   }
 
   const rubros = await rubrosPara(obraId);
+  const otra: ClaseImportacion = clase === 'tareas' ? 'materiales' : 'tareas';
 
   try {
-    const filas = leerPlanilla(new Uint8Array(await archivo.arrayBuffer()));
-    const leida = leerFilasDePlanilla(filas, clase);
-    const items = revisar(leida.cruda, clase, rubros);
+    const hojas = leerHojas(new Uint8Array(await archivo.arrayBuffer()));
+    const libro = leerLibroDePlanilla(hojas);
 
-    if (items.length === 0) {
-      return {
-        error:
-          'La planilla no tiene nada abajo del encabezado. ' +
-          'Acordate de que lo de arriba es el ejemplo y no se importa.',
-      };
-    }
+    const esta = libro[clase];
+    const aquella = libro[otra];
 
-    /*
-      Lo que no se reconoció se dice, no se calla. Una columna "Precio" que se
-      ignoró en silencio hace que alguien crea que cargó precios.
-    */
-    const partes: string[] = [];
-    if (leida.columnasIgnoradas.length > 0) {
-      partes.push(
-        `No usamos ${leida.columnasIgnoradas.length === 1 ? 'la columna' : 'las columnas'} ` +
-          leida.columnasIgnoradas.map((c) => `«${c}»`).join(', ') + '.',
-      );
-    }
-    if (leida.vacias > 0) {
-      partes.push(
-        `${leida.vacias} ${leida.vacias === 1 ? 'renglón quedó' : 'renglones quedaron'} ` +
-          'afuera por no tener descripción.',
-      );
-    }
-    if (items.length >= MAXIMO_DE_FILAS) {
-      partes.push(`Leímos los primeros ${MAXIMO_DE_FILAS}.`);
+    const items = esta ? revisar(esta.cruda, clase, rubros) : [];
+    const itemsDeLaOtra = aquella ? revisar(aquella.cruda, otra, rubros) : [];
+
+    if (items.length === 0 && itemsDeLaOtra.length === 0) {
+      return { error: sinNada(libro.hojasIgnoradas) };
     }
 
-    return { items, origen: 'planilla', aviso: partes.join(' ') || undefined };
+    return {
+      items,
+      origen: 'planilla',
+      aviso: avisoDe(esta, libro.hojasIgnoradas),
+      ...(itemsDeLaOtra.length > 0
+        ? { tambien: { clase: otra, items: itemsDeLaOtra, aviso: avisoDe(aquella, []) } }
+        : {}),
+    };
   } catch (e) {
-    if (e instanceof PlanillaIlegible || e instanceof PlanillaSinColumnas) {
-      return { error: e.message };
-    }
+    if (e instanceof PlanillaIlegible) return { error: e.message };
     throw e;
   }
 }
 
-export interface Confirmado {
-  cuantos?: number;
-  error?: string;
+function sinNada(hojasIgnoradas: string[]): string {
+  if (hojasIgnoradas.length > 0) {
+    return (
+      'No reconocimos ninguna hoja de la planilla. Tienen que tener una columna ' +
+      '«Tarea» o «Material», con los renglones abajo del encabezado.'
+    );
+  }
+  return (
+    'La planilla no tiene nada abajo del encabezado. ' +
+    'Acordate de que lo de arriba es el ejemplo y no se importa.'
+  );
 }
 
 /*
-  Lo que una persona confirmó, que es lo único que entra a la obra.
-
-  Se guarda lo que llega de la pantalla y no lo que propuso la IA: entre una
-  cosa y la otra alguien corrigió rubros, borró renglones y arregló
-  cantidades, y ese trabajo es el que vale.
+  Lo que no se reconoció se dice, no se calla. Una columna "Precio" que se
+  ignoró en silencio hace que alguien crea que cargó precios.
 */
+function avisoDe(leida: PlanillaLeida | null, hojasIgnoradas: string[]): string | undefined {
+  const partes: string[] = [];
+
+  if (leida && leida.columnasIgnoradas.length > 0) {
+    partes.push(
+      `No usamos ${leida.columnasIgnoradas.length === 1 ? 'la columna' : 'las columnas'} ` +
+        leida.columnasIgnoradas.map((c) => `«${c}»`).join(', ') + '.',
+    );
+  }
+  if (leida && leida.vacias > 0) {
+    partes.push(
+      `${leida.vacias} ${leida.vacias === 1 ? 'renglón quedó' : 'renglones quedaron'} ` +
+        'afuera por no tener descripción.',
+    );
+  }
+  if (hojasIgnoradas.length > 0) {
+    partes.push(
+      `No reconocimos ${hojasIgnoradas.length === 1 ? 'la hoja' : 'las hojas'} ` +
+        hojasIgnoradas.map((h) => `«${h}»`).join(', ') + '.',
+    );
+  }
+
+  return partes.length > 0 ? partes.join(' ') : undefined;
+}
+
+export interface Confirmado {
+  /** Cuántos entraron de cada clase. Falta la clase que no se pidió. */
+  cuantos?: Partial<Record<ClaseImportacion, number>>;
+  error?: string;
+  /*
+    Lo que no pudo entrar, cuando lo otro sí entró.
+
+    Las dos clases son dos inserts, y el segundo puede fallar con el primero
+    ya guardado. Si eso pasa no se puede decir "entró todo" ni "no entró
+    nada": las dos serían mentira, y quien vuelva a subir el mismo archivo
+    terminaría con las tareas duplicadas.
+  */
+  fallo?: string;
+}
+
+export interface ItemParaGuardar {
+  descripcion: string;
+  rubroId: string | null;
+  cantidad: string | null;
+  unidad: string | null;
+}
+
+/**
+ * Guarda lo confirmado, de una o de las dos clases.
+ *
+ * Las dos en una sola llamada porque vienen del mismo archivo y de la misma
+ * decisión: quien aprieta el botón ya miró las dos listas.
+ *
+ * Son dos inserts y no uno, así que el segundo puede fallar con el primero
+ * guardado. No se finge que sea atómico: si pasa, se devuelve lo que entró
+ * de verdad y qué quedó afuera. Lo contrario —decir que falló todo— haría
+ * que alguien suba el archivo de nuevo y termine con las tareas repetidas.
+ */
 export async function confirmar(
   obraId: string,
-  clase: ClaseImportacion,
   origen: 'texto' | 'planilla',
-  items: ReadonlyArray<{
-    descripcion: string;
-    rubroId: string | null;
-    cantidad: string | null;
-    unidad: string | null;
-  }>,
+  grupos: ReadonlyArray<{ clase: ClaseImportacion; items: readonly ItemParaGuardar[] }>,
 ): Promise<Confirmado> {
   const quien = await obraDeAdmin(obraId);
   if ('error' in quien) return { error: quien.error };
 
-  const limpios = items
-    .map((i) => ({ ...i, descripcion: i.descripcion.trim() }))
-    .filter((i) => i.descripcion.length > 0)
-    .slice(0, MAXIMO_DE_FILAS);
+  const cuantos: Partial<Record<ClaseImportacion, number>> = {};
 
-  if (limpios.length === 0) return { error: 'No quedó nada para agregar.' };
+  for (const grupo of grupos) {
+    const limpios = grupo.items
+      .map((i) => ({ ...i, descripcion: i.descripcion.trim() }))
+      .filter((i) => i.descripcion.length > 0)
+      .slice(0, MAXIMO_DE_FILAS);
 
-  const cuantos =
-    clase === 'tareas'
-      ? await agregarTareas(
-          obraId,
-          quien.usuario.id,
-          limpios.map((i) => ({ descripcion: i.descripcion, rubroId: i.rubroId })),
-          origen,
-        )
-      : await agregarMateriales(obraId, quien.usuario.id, limpios, origen);
+    if (limpios.length === 0) continue;
 
-  revalidatePath(`/obras/${obraId}/${clase}`);
+    try {
+      cuantos[grupo.clase] =
+        grupo.clase === 'tareas'
+          ? await agregarTareas(
+              obraId,
+              quien.usuario.id,
+              limpios.map((i) => ({ descripcion: i.descripcion, rubroId: i.rubroId })),
+              origen,
+            )
+          : await agregarMateriales(obraId, quien.usuario.id, limpios, origen);
+    } catch (e) {
+      const cual = grupo.clase === 'tareas' ? 'Las tareas' : 'Los materiales';
+
+      /* Nada entró todavía: se puede decir que falló y listo. */
+      if (Object.keys(cuantos).length === 0) {
+        return { error: `${cual} no pudieron entrar. ${porQue(e)}` };
+      }
+
+      /* Lo otro ya está guardado: hay que decir exactamente qué pasó. */
+      return { cuantos, fallo: `${cual} no pudieron entrar. ${porQue(e)}` };
+    }
+
+    revalidatePath(`/obras/${obraId}/${grupo.clase}`);
+  }
+
+  if (Object.keys(cuantos).length === 0) return { error: 'No quedó nada para agregar.' };
+
   return { cuantos };
+}
+
+/* Lo que se le puede contar a alguien de un error de la base. */
+function porQue(e: unknown): string {
+  console.error('[importar] no se pudo guardar', e);
+  return 'Probá de nuevo; si sigue, revisá que las cantidades sean números.';
 }

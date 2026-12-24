@@ -6,9 +6,11 @@ import {
   PlanillaSinColumnas,
   TITULO_DE_PLANILLA,
   comoSeCompara,
+  HOJAS_DE_PLANILLA,
   leerFilasDePlanilla,
+  leerLibroDePlanilla,
 } from './planilla';
-import { armarPlanilla, leerPlanilla } from './xlsx';
+import { armarLibro, leerHojas, leerPlanilla } from './xlsx';
 
 const TAREAS = [
   ['Tareas de la obra'],
@@ -156,14 +158,14 @@ describe('la planilla base que se baja, leída de vuelta', () => {
   */
   for (const clase of ['tareas', 'materiales'] as const) {
     it(`la de ${clase} se lee sola y no importa los ejemplos`, () => {
-      const bytes = armarPlanilla({
-        nombreDeLaHoja: clase === 'tareas' ? 'Tareas' : 'Materiales',
+      const bytes = armarLibro([{
+        nombre: clase === 'tareas' ? 'Tareas' : 'Materiales',
         titulo: TITULO_DE_PLANILLA[clase],
         instruccion: INSTRUCCION_DE_PLANILLA,
         columnas: COLUMNAS[clase],
         ejemplos: EJEMPLOS[clase],
         filasEnBlanco: 5,
-      });
+      }]);
 
       const r = leerFilasDePlanilla(leerPlanilla(bytes), clase);
       expect(r.cruda.items).toEqual([]);
@@ -171,14 +173,14 @@ describe('la planilla base que se baja, leída de vuelta', () => {
     });
 
     it(`la de ${clase} importa lo que se escriba abajo del encabezado`, () => {
-      const bytes = armarPlanilla({
-        nombreDeLaHoja: 'Hoja',
+      const bytes = armarLibro([{
+        nombre: 'Hoja',
         titulo: TITULO_DE_PLANILLA[clase],
         instruccion: INSTRUCCION_DE_PLANILLA,
         columnas: COLUMNAS[clase],
         ejemplos: EJEMPLOS[clase],
         filasEnBlanco: 0,
-      });
+      }]);
 
       const filas = [...leerPlanilla(bytes).map((f) => [...f])];
       filas.push(clase === 'tareas' ? ['Techos', 'Revisar la canaleta'] : ['Techos', 'Membrana', '3', 'rollo']);
@@ -188,4 +190,105 @@ describe('la planilla base que se baja, leída de vuelta', () => {
       expect(r.cruda.items[0]?.rubro).toBe('Techos');
     });
   }
+});
+
+describe('leerLibroDePlanilla', () => {
+  /* Una hoja como la devolvería alguien: encabezado y renglones abajo. */
+  const hoja = (nombre: string, encabezado: string[], ...filas: string[][]) => ({
+    nombre,
+    filas: [['ARQuentina · algo'], ['una instrucción'], [], encabezado, ...filas],
+  });
+
+  const tareas = () =>
+    hoja('Tareas', ['Rubro', 'Tarea'], ['Plomería', 'Colocar el termotanque'], ['', 'Pintar']);
+  const materiales = () =>
+    hoja(
+      'Materiales',
+      ['Rubro', 'Material', 'Cantidad', 'Unidad'],
+      ['Albañilería', 'Cemento', '40', 'bolsa'],
+    );
+
+  it('lee las dos hojas del mismo libro', () => {
+    const libro = leerLibroDePlanilla([tareas(), materiales()]);
+
+    expect(libro.tareas?.cruda.items).toHaveLength(2);
+    expect(libro.materiales?.cruda.items).toHaveLength(1);
+    expect(libro.hojasIgnoradas).toEqual([]);
+  });
+
+  it('no inventa la hoja que no vino', () => {
+    const libro = leerLibroDePlanilla([tareas()]);
+
+    expect(libro.tareas?.cruda.items).toHaveLength(2);
+    expect(libro.materiales).toBeNull();
+  });
+
+  /*
+    Lo que pasa cuando alguien renombra la hoja, que es lo normal: le pone el
+    nombre de la obra. Si el nombre mandara sola, la importación se rompería
+    sin ninguna razón visible para quien lo hizo.
+  */
+  it('reconoce la clase por las columnas cuando el nombre no dice nada', () => {
+    const libro = leerLibroDePlanilla([
+      hoja('Casa Pérez', ['Rubro', 'Tarea'], ['', 'Revisar la bomba']),
+      hoja('Hoja2', ['Material', 'Cantidad', 'Unidad'], ['Arena', '3', 'm3']),
+    ]);
+
+    expect(libro.tareas?.cruda.items).toHaveLength(1);
+    expect(libro.materiales?.cruda.items).toHaveLength(1);
+  });
+
+  /* Materiales tiene descripción igual que tareas: lo que las separa es la
+     cantidad. Sin eso, una hoja de materiales entraría como tareas. */
+  it('una hoja con cantidad es de materiales aunque se llame distinto', () => {
+    const libro = leerLibroDePlanilla([
+      hoja('Lo que falta comprar', ['Descripción', 'Cantidad', 'Unidad'], ['Cal', '10', 'bolsa']),
+    ]);
+
+    expect(libro.materiales?.cruda.items).toHaveLength(1);
+    expect(libro.tareas).toBeNull();
+  });
+
+  it('avisa de la hoja que no pudo leer en vez de callarla', () => {
+    const libro = leerLibroDePlanilla([
+      tareas(),
+      { nombre: 'Presupuesto', filas: [['Mes', 'Monto'], ['Enero', '100']] },
+    ]);
+
+    expect(libro.tareas?.cruda.items).toHaveLength(2);
+    expect(libro.hojasIgnoradas).toEqual(['Presupuesto']);
+  });
+
+  /* Un libro con la hoja duplicada es un archivo que alguien copió. Adivinar
+     cuál vale, o mezclarlas, es peor que decir que hay una de más. */
+  it('con dos hojas de la misma clase se queda con la primera y lo dice', () => {
+    const libro = leerLibroDePlanilla([
+      tareas(),
+      hoja('Tareas (copia)', ['Rubro', 'Tarea'], ['', 'Otra cosa']),
+    ]);
+
+    expect(libro.tareas?.cruda.items).toHaveLength(2);
+    expect(libro.tareas?.cruda.items[0]?.descripcion).toBe('Colocar el termotanque');
+    expect(libro.hojasIgnoradas).toEqual(['Tareas (copia)']);
+  });
+
+  it('el libro de verdad que generamos se lee entero y sin ejemplos', () => {
+    const bytes = armarLibro(HOJAS_DE_PLANILLA);
+    const libro = leerLibroDePlanilla(leerHojas(bytes));
+
+    /* Las dos hojas se reconocen... */
+    expect(libro.tareas).not.toBeNull();
+    expect(libro.materiales).not.toBeNull();
+    expect(libro.hojasIgnoradas).toEqual([]);
+
+    /* ...y vienen vacías, porque los ejemplos están arriba del encabezado. */
+    expect(libro.tareas?.cruda.items).toEqual([]);
+    expect(libro.materiales?.cruda.items).toEqual([]);
+  });
+
+  it('el libro de verdad conserva el nombre de cada hoja', () => {
+    const hojas = leerHojas(armarLibro(HOJAS_DE_PLANILLA));
+
+    expect(hojas.map((h) => h.nombre)).toEqual(['Tareas', 'Materiales']);
+  });
 });

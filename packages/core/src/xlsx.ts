@@ -50,7 +50,42 @@ export class PlanillaIlegible extends Error {
  * Las celdas vacías vienen como cadena vacía y los huecos del medio se
  * respetan: si alguien borró la columna B, la C sigue siendo la tercera.
  */
+export interface HojaLeida {
+  /** Como la nombró quien armó la planilla. Vacío si el archivo no lo dice. */
+  nombre: string;
+  filas: string[][];
+}
+
+/**
+ * Todas las hojas del libro, en el orden en que están en Excel.
+ *
+ * Importa el orden y importa el nombre: una planilla nuestra trae una hoja
+ * "Tareas" y otra "Materiales", y saber cuál es cuál es lo que evita cargar
+ * materiales como si fueran tareas.
+ */
+export function leerHojas(bytes: Uint8Array): HojaLeida[] {
+  const archivos = abrir(bytes);
+  const compartidas = leerCadenasCompartidas(archivos['xl/sharedStrings.xml']);
+
+  const hojas: HojaLeida[] = [];
+  for (const { nombre, ruta } of hojasDelLibro(archivos)) {
+    const contenido = archivos[ruta];
+    if (!contenido) continue;
+    hojas.push({ nombre, filas: leerFilas(strFromU8(contenido), compartidas) });
+  }
+
+  if (hojas.length === 0) {
+    throw new PlanillaIlegible('La planilla no tiene ninguna hoja.', 'sin_hoja');
+  }
+  return hojas;
+}
+
+/** Las filas de la primera hoja. Para cuando no importa cuál es. */
 export function leerPlanilla(bytes: Uint8Array): string[][] {
+  return leerHojas(bytes)[0]!.filas;
+}
+
+function abrir(bytes: Uint8Array): Record<string, Uint8Array> {
   let archivos: Record<string, Uint8Array>;
   try {
     archivos = unzipSync(bytes);
@@ -68,42 +103,47 @@ export function leerPlanilla(bytes: Uint8Array): string[][] {
       throw new PlanillaIlegible('La planilla es demasiado grande.', 'muy_grande');
     }
   }
-
-  const hoja = archivos[rutaDeLaPrimeraHoja(archivos)];
-  if (!hoja) {
-    throw new PlanillaIlegible('La planilla no tiene ninguna hoja.', 'sin_hoja');
-  }
-
-  const compartidas = leerCadenasCompartidas(archivos['xl/sharedStrings.xml']);
-  return leerFilas(strFromU8(hoja), compartidas);
+  return archivos;
 }
 
 /*
-  Qué hoja es la primera.
+  Qué hojas tiene el libro, con qué nombre y en qué archivo.
 
-  Excel casi siempre la llama sheet1.xml, pero no siempre: una planilla que
-  pasó por Google Sheets o por LibreOffice puede tener otro nombre. El orden
-  de verdad está en workbook.xml, y el nombre del archivo en sus rels.
+  El orden y los nombres están en workbook.xml; el archivo de cada una, en
+  sus rels. Excel casi siempre las llama sheet1.xml, sheet2.xml, pero una
+  planilla que pasó por Google Sheets o por LibreOffice puede numerarlas de
+  otra forma, así que no se puede dar por hecho.
 */
-function rutaDeLaPrimeraHoja(archivos: Record<string, Uint8Array>): string {
+function hojasDelLibro(archivos: Record<string, Uint8Array>): Array<{ nombre: string; ruta: string }> {
   const libro = archivos['xl/workbook.xml'];
   const rels = archivos['xl/_rels/workbook.xml.rels'];
 
   if (libro && rels) {
-    const idDeLaPrimera = /<sheet[^>]*r:id="([^"]+)"/.exec(strFromU8(libro))?.[1];
-    if (idDeLaPrimera) {
-      const texto = strFromU8(rels);
-      const busca = new RegExp(`Id="${idDeLaPrimera}"[^>]*Target="([^"]+)"`);
-      const destino = busca.exec(texto)?.[1] ?? /Target="([^"]+)"[^>]*Id="/.exec(texto)?.[1];
-      if (destino) {
-        const limpio = destino.replace(/^\/?(xl\/)?/, '');
-        if (archivos[`xl/${limpio}`]) return `xl/${limpio}`;
-      }
+    const textoRels = strFromU8(rels);
+    const destinos = new Map<string, string>();
+    for (const r of textoRels.matchAll(/<Relationship\b[^>]*>/g)) {
+      const id = /Id="([^"]+)"/.exec(r[0])?.[1];
+      const destino = /Target="([^"]+)"/.exec(r[0])?.[1];
+      if (id && destino) destinos.set(id, destino);
     }
+
+    const encontradas: Array<{ nombre: string; ruta: string }> = [];
+    for (const h of strFromU8(libro).matchAll(/<sheet\b[^>]*\/?>/g)) {
+      const id = /r:id="([^"]+)"/.exec(h[0])?.[1];
+      const nombre = desescapar(/name="([^"]*)"/.exec(h[0])?.[1] ?? '');
+      const destino = id ? destinos.get(id) : undefined;
+      if (!destino) continue;
+      const ruta = `xl/${destino.replace(/^\/?(xl\/)?/, '')}`;
+      if (archivos[ruta]) encontradas.push({ nombre, ruta });
+    }
+    if (encontradas.length > 0) return encontradas;
   }
 
-  if (archivos['xl/worksheets/sheet1.xml']) return 'xl/worksheets/sheet1.xml';
-  return Object.keys(archivos).find((n) => n.startsWith('xl/worksheets/')) ?? '';
+  /* Sin workbook.xml legible, lo que haya en worksheets y sin nombre. */
+  return Object.keys(archivos)
+    .filter((n) => n.startsWith('xl/worksheets/') && n.endsWith('.xml'))
+    .sort()
+    .map((ruta) => ({ nombre: '', ruta }));
 }
 
 /*
@@ -242,17 +282,51 @@ export interface ColumnaDePlanilla {
  * mantener en sincronía, y una planilla de veinte filas no gana nada
  * compartiendo texto.
  */
-export function armarPlanilla(opciones: {
-  nombreDeLaHoja: string;
+export interface HojaDePlanilla {
+  nombre: string;
   titulo: string;
   /** La línea que explica qué hacer. Va debajo del título. */
   instruccion: string;
   columnas: readonly ColumnaDePlanilla[];
   ejemplos: ReadonlyArray<readonly string[]>;
-  /** Cuántas filas vacías dejar listas abajo de los ejemplos. */
+  /** Cuántas filas vacías dejar listas abajo del encabezado. */
   filasEnBlanco?: number;
-}): Uint8Array {
-  const { nombreDeLaHoja, titulo, instruccion, columnas, ejemplos, filasEnBlanco = 40 } = opciones;
+}
+
+/**
+ * Arma el libro con todas sus hojas.
+ *
+ * Una sola planilla con una hoja por clase, en vez de un archivo por clase:
+ * la gente la baja una vez, la guarda, y la vuelve a usar sin preguntarse
+ * cuál de las dos era. Y una obra se piensa junta —esto hay que hacerlo,
+ * esto hay que comprarlo—, así que separarlas en dos archivos obliga a
+ * partir en dos algo que nadie piensa partido.
+ *
+ * Se usan cadenas en línea (`inlineStr`) en vez de la tabla de cadenas
+ * compartidas. Excel acepta las dos; esta no necesita un archivo aparte que
+ * mantener en sincronía, y una planilla de veinte filas no gana nada
+ * compartiendo texto.
+ */
+export function armarLibro(hojas: readonly HojaDePlanilla[]): Uint8Array {
+  if (hojas.length === 0) throw new Error('Un libro necesita al menos una hoja.');
+
+  const archivos: Record<string, Uint8Array> = {
+    '[Content_Types].xml': strToU8(contentTypes(hojas.length)),
+    '_rels/.rels': strToU8(RELS),
+    'xl/workbook.xml': strToU8(workbook(hojas)),
+    'xl/_rels/workbook.xml.rels': strToU8(relsDelLibro(hojas.length)),
+    'xl/styles.xml': strToU8(ESTILOS),
+  };
+
+  hojas.forEach((hoja, i) => {
+    archivos[`xl/worksheets/sheet${i + 1}.xml`] = strToU8(armarHoja(hoja));
+  });
+
+  return zipSync(archivos, { level: 6 });
+}
+
+function armarHoja(opciones: HojaDePlanilla): string {
+  const { titulo, instruccion, columnas, ejemplos, filasEnBlanco = 40 } = opciones;
 
   /*
     Los ejemplos van ARRIBA del encabezado, y es a propósito.
@@ -293,7 +367,7 @@ export function armarPlanilla(opciones: {
     .map((c, i) => `<col min="${i + 1}" max="${i + 1}" width="${c.ancho}" customWidth="1"/>`)
     .join('');
 
-  const hoja =
+  return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<worksheet xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ` +
     `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
@@ -301,40 +375,45 @@ export function armarPlanilla(opciones: {
     `<sheetViews><sheetView workbookViewId="0" showGridLines="0">` +
     `<pane ySplit="${filaDelEncabezado}" topLeftCell="A${filaDelEncabezado + 1}" activePane="bottomLeft" state="frozen"/>` +
     `</sheetView></sheetViews>` +
-    `<cols>${anchos}</cols><sheetData>${cuerpo}</sheetData></worksheet>`;
+    `<cols>${anchos}</cols><sheetData>${cuerpo}</sheetData></worksheet>`
+  );
+}
 
-  const libro =
+function workbook(hojas: readonly HojaDePlanilla[]): string {
+  const lista = hojas
+    /* Excel corta los nombres de hoja en 31 caracteres y rechaza el archivo
+       si viene más largo. */
+    .map((h, i) => `<sheet name="${escapar(h.nombre).slice(0, 31)}" sheetId="${i + 1}" r:id="rId${i + 1}"/>`)
+    .join('');
+
+  return (
     `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
     `<workbook xmlns="http://schemas.openxmlformats.org/spreadsheetml/2006/main" ` +
     `xmlns:r="http://schemas.openxmlformats.org/officeDocument/2006/relationships">` +
-    `<sheets><sheet name="${escapar(nombreDeLaHoja).slice(0, 31)}" sheetId="1" r:id="rId1"/></sheets>` +
-    `</workbook>`;
-
-  return zipSync(
-    {
-      '[Content_Types].xml': strToU8(CONTENT_TYPES),
-      '_rels/.rels': strToU8(RELS),
-      'xl/workbook.xml': strToU8(libro),
-      'xl/_rels/workbook.xml.rels': strToU8(RELS_LIBRO),
-      'xl/styles.xml': strToU8(ESTILOS),
-      'xl/worksheets/sheet1.xml': strToU8(hoja),
-    },
-    { level: 6 },
+    `<sheets>${lista}</sheets></workbook>`
   );
 }
 
 /* Los índices tienen que coincidir con el orden de `cellXfs` en ESTILOS. */
 const ESTILO = { normal: 0, titulo: 1, ayuda: 2, encabezado: 3, ejemplo: 4 } as const;
 
-const CONTENT_TYPES =
-  `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-  `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
-  `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
-  `<Default Extension="xml" ContentType="application/xml"/>` +
-  `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
-  `<Override PartName="/xl/worksheets/sheet1.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>` +
-  `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
-  `</Types>`;
+/* Una entrada por hoja: si falta una, Excel dice que el archivo está dañado. */
+function contentTypes(cuantasHojas: number): string {
+  const hojas = Array.from({ length: cuantasHojas }, (_, i) =>
+    `<Override PartName="/xl/worksheets/sheet${i + 1}.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.worksheet+xml"/>`,
+  ).join('');
+
+  return (
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Types xmlns="http://schemas.openxmlformats.org/package/2006/content-types">` +
+    `<Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/>` +
+    `<Default Extension="xml" ContentType="application/xml"/>` +
+    `<Override PartName="/xl/workbook.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet.main+xml"/>` +
+    hojas +
+    `<Override PartName="/xl/styles.xml" ContentType="application/vnd.openxmlformats-officedocument.spreadsheetml.styles+xml"/>` +
+    `</Types>`
+  );
+}
 
 const RELS =
   `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
@@ -342,12 +421,20 @@ const RELS =
   `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/officeDocument" Target="xl/workbook.xml"/>` +
   `</Relationships>`;
 
-const RELS_LIBRO =
-  `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
-  `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
-  `<Relationship Id="rId1" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet1.xml"/>` +
-  `<Relationship Id="rId2" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
-  `</Relationships>`;
+function relsDelLibro(cuantasHojas: number): string {
+  const hojas = Array.from({ length: cuantasHojas }, (_, i) =>
+    `<Relationship Id="rId${i + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/worksheet" Target="worksheets/sheet${i + 1}.xml"/>`,
+  ).join('');
+
+  return (
+    `<?xml version="1.0" encoding="UTF-8" standalone="yes"?>` +
+    `<Relationships xmlns="http://schemas.openxmlformats.org/package/2006/relationships">` +
+    hojas +
+    /* Los estilos van después de las hojas para que su rId no pise a ninguna. */
+    `<Relationship Id="rId${cuantasHojas + 1}" Type="http://schemas.openxmlformats.org/officeDocument/2006/relationships/styles" Target="styles.xml"/>` +
+    `</Relationships>`
+  );
+}
 
 /*
   Los colores son los de la app: tinta, oro, apagado. Una planilla que se

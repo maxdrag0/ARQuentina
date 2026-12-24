@@ -3,7 +3,7 @@ import { unzipSync, strFromU8, strToU8, zipSync } from 'fflate';
 import {
   MAXIMO_DE_FILAS,
   PlanillaIlegible,
-  armarPlanilla,
+  armarLibro,
   letraDeColumna,
   leerPlanilla,
   numeroDeColumna,
@@ -117,8 +117,8 @@ describe('leer una planilla', () => {
 
 describe('armar la planilla base y volver a leerla', () => {
   const planilla = () =>
-    armarPlanilla({
-      nombreDeLaHoja: 'Tareas',
+    armarLibro([{
+      nombre: 'Tareas',
       titulo: 'Tareas de la obra',
       instruccion: 'Escribí abajo del encabezado.',
       columnas: [
@@ -130,7 +130,7 @@ describe('armar la planilla base y volver a leerla', () => {
         ['Pintura', 'Dos manos en el living'],
       ],
       filasEnBlanco: 3,
-    });
+    }]);
 
   it('lo que se escribe es lo que se lee', () => {
     /*
@@ -179,14 +179,14 @@ describe('armar la planilla base y volver a leerla', () => {
   });
 
   it('escapa lo que rompería el XML en vez de generar un archivo corrupto', () => {
-    const bytes = armarPlanilla({
-      nombreDeLaHoja: 'Hoja',
+    const bytes = armarLibro([{
+      nombre: 'Hoja',
       titulo: 'Hierro & acero <3mm>',
       instruccion: 'Escribí abajo del encabezado.',
       columnas: [{ titulo: 'Rubro', ancho: 10 }],
       ejemplos: [['Caño "A" & codo']],
       filasEnBlanco: 0,
-    });
+    }]);
 
     const xml = strFromU8(unzipSync(bytes)['xl/worksheets/sheet1.xml']!);
     expect(xml).not.toMatch(/<t[^>]*>[^<]*&(?!amp;|lt;|gt;|#)/);
@@ -195,26 +195,26 @@ describe('armar la planilla base y volver a leerla', () => {
   });
 
   it('los caracteres de control se van, que es lo que pasa al copiar de un PDF', () => {
-    const bytes = armarPlanilla({
-      nombreDeLaHoja: 'Hoja',
+    const bytes = armarLibro([{
+      nombre: 'Hoja',
       titulo: 'T',
       instruccion: 'Escribí abajo del encabezado.',
       columnas: [{ titulo: 'Rubro', ancho: 10 }],
       ejemplos: [['Caño\u0001 de PVC']],
       filasEnBlanco: 0,
-    });
+    }]);
     expect(leerPlanilla(bytes)[3]).toEqual(['Caño de PVC']);
   });
 
   it('la hoja no pasa los 31 caracteres que admite Excel', () => {
-    const bytes = armarPlanilla({
-      nombreDeLaHoja: 'Un nombre larguísimo que no entra de ninguna manera',
+    const bytes = armarLibro([{
+      nombre: 'Un nombre larguísimo que no entra de ninguna manera',
       titulo: 'T',
       instruccion: 'Escribí abajo del encabezado.',
       columnas: [{ titulo: 'A', ancho: 10 }],
       ejemplos: [],
       filasEnBlanco: 0,
-    });
+    }]);
     const nombre = /name="([^"]*)"/.exec(strFromU8(unzipSync(bytes)['xl/workbook.xml']!))?.[1] ?? '';
     expect(nombre.length).toBeLessThanOrEqual(31);
   });
