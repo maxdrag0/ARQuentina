@@ -213,22 +213,34 @@ export function Volver({ href, children }: { href: ComponentProps<typeof Link>['
   Control segmentado y no subrayados, como en los mockups: las tres opciones se
   ven juntas y se entiende que son el mismo grupo.
 */
-export function Pestanias({ obraId, activa }: { obraId: string; activa: 'obra' | 'tareas' | 'materiales' }) {
+export function Pestanias({
+  obraId,
+  activa,
+}: {
+  obraId: string;
+  activa: 'obra' | 'tareas' | 'materiales' | 'gente';
+}) {
   const solapas = [
     { id: 'obra', nombre: 'Plata', href: `/obras/${obraId}` },
     { id: 'tareas', nombre: 'Tareas', href: `/obras/${obraId}/tareas` },
     { id: 'materiales', nombre: 'Materiales', href: `/obras/${obraId}/materiales` },
+    { id: 'gente', nombre: 'Gente', href: `/obras/${obraId}/gente` },
   ] as const;
 
+  /*
+    Cuatro solapas entran a 375 px con el texto en 12 px: "Materiales" es la
+    larga y mide unos 66 px sobre los 79 que le tocan. En 13 no entraba y caia
+    en dos renglones.
+  */
   return (
-    <nav className="flex gap-1.5">
+    <nav className="flex gap-1">
       {solapas.map((s) => (
         <Link
           key={s.id}
           href={s.href}
           aria-current={s.id === activa ? 'page' : undefined}
           className={
-            'flex-1 rounded-md border py-2 text-center text-[13px] font-semibold transition-colors ' +
+            'flex-1 rounded-md border py-2 text-center text-xs font-semibold transition-colors sm:text-[13px] ' +
             (s.id === activa
               ? 'border-tinta bg-tinta text-claro'
               : 'border-linea bg-papel text-apagado hover:text-tinta')

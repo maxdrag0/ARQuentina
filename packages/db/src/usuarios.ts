@@ -71,3 +71,35 @@ export async function sincronizarUsuario(datos: DatosDeClerk): Promise<Usuario> 
     creadoEn: new Date(f.creado_en),
   };
 }
+
+/*
+  Una persona por su id.
+
+  Existe para una pregunta puntual: antes de nombrar a alguien administrador
+  hay que mirar SU plan, no el de quien lo nombra. Devolver null para un
+  usuario borrado es a propósito: una cuenta dada de baja no se puede promover
+  a nada.
+*/
+export async function usuarioPorId(id: string): Promise<Usuario | null> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(id)) return null;
+  const filas = await sql()`
+    select id, clerk_id, nombre, email, telefono, telefono_ok, oficio,
+           plan::text, plan_hasta, tipo_cuenta::text, creado_en
+      from usuarios where id = ${id} and borrado_en is null;
+  `;
+  const f = filas[0];
+  if (!f) return null;
+  return {
+    id: f.id,
+    clerkId: f.clerk_id,
+    nombre: f.nombre,
+    email: f.email,
+    telefono: f.telefono,
+    telefonoOk: f.telefono_ok,
+    oficio: f.oficio,
+    plan: f.plan,
+    planHasta: f.plan_hasta ? new Date(f.plan_hasta) : null,
+    tipoCuenta: f.tipo_cuenta,
+    creadoEn: new Date(f.creado_en),
+  };
+}
