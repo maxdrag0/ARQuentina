@@ -178,15 +178,24 @@ export async function crearObra(datos: ObraNueva): Promise<string> {
 
 export interface ObraConDetalle extends ObraEnLista {
   creadaEn: Date;
+  /** La está mirando soporte y no alguien de la obra. La pantalla avisa. */
+  comoSoporte: boolean;
 }
 
 /*
-  Una obra, SOLO si quien pregunta es miembro.
+  Una obra, si quien pregunta es miembro o es soporte con la obra abierta.
 
-  El `join` con `obra_miembros` no es para traer el rol: es el permiso. Sin él,
-  cualquiera que adivine un id vería la obra entera, con los montos. Devolver
-  `null` cuando no es miembro hace que la pantalla muestre "no existe", que es
-  lo correcto: a quien no tiene nada que ver no se le confirma ni que existe.
+  El `left join` con `obra_miembros` sigue siendo el permiso, igual que cuando
+  era un `join` común: sin la condición de abajo, cualquiera que adivine un id
+  vería la obra entera, con los montos. Devolver `null` hace que la pantalla
+  muestre "no existe", que es lo correcto: a quien no tiene nada que ver no se
+  le confirma ni que existe.
+
+  La segunda puerta es `soporte_abrio`, verdadera durante una hora después de
+  que soporte escribió por qué entra. Con ella soporte usa las pantallas de
+  verdad y las usa como administrador, que es lo que se pidió. El permiso no
+  está acá sino en la migración 010, donde está explicado por qué una fila de
+  `soporte_acciones` alcanza para abrir esta puerta.
 */
 export async function obraPara(
   obraId: string,
@@ -204,7 +213,8 @@ export async function obraPara(
   const filas = await sql()`
     select o.id, o.nombre, o.tipo::text, o.direccion, o.ciudad, o.pais,
            o.moneda_principal, o.moneda_secundaria, o.creada_en,
-           es_admin_efectivo(o.id, m.usuario_id) as es_admin,
+           es_admin_efectivo(o.id, ${usuarioId}::uuid) as es_admin,
+           m.usuario_id is null as como_soporte,
            coalesce((
              select json_agg(json_build_object('moneda', s.moneda,
                                                'saldo',  s.saldo::text)
@@ -224,8 +234,9 @@ export async function obraPara(
              where x.obra_id = o.id and x.eliminado_en is null
                and x.comprado_en is not null)::int as materiales_comprados
       from obras o
-      join obra_miembros m on m.obra_id = o.id and m.usuario_id = ${usuarioId}
-     where o.id = ${obraId} and o.archivada_en is null;
+      left join obra_miembros m on m.obra_id = o.id and m.usuario_id = ${usuarioId}
+     where o.id = ${obraId} and o.archivada_en is null
+       and (m.usuario_id is not null or soporte_abrio(o.id, ${usuarioId}::uuid));
   `;
   const f = filas[0];
   if (!f) return null;
@@ -245,9 +256,9 @@ export async function obraPara(
     materialesPendientes: f.materiales_pendientes,
     materialesComprados: f.materiales_comprados,
     creadaEn: new Date(f.creada_en),
+    comoSoporte: f.como_soporte,
   };
 }
-
 
 export interface ObraVistaPorSoporte extends ObraConDetalle {
   archivadaEn: Date | null;
@@ -317,6 +328,7 @@ export async function obraParaSoporte(obraId: string): Promise<ObraVistaPorSopor
     materialesPendientes: f.materiales_pendientes,
     materialesComprados: f.materiales_comprados,
     creadaEn: new Date(f.creada_en),
+    comoSoporte: true,
     archivadaEn: f.archivada_en ? new Date(f.archivada_en) : null,
   };
 }

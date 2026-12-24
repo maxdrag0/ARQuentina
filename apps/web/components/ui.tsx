@@ -217,9 +217,12 @@ export function Volver({ href, children }: { href: ComponentProps<typeof Link>['
 export function Pestanias({
   obraId,
   activa,
+  comoSoporte = false,
 }: {
   obraId: string;
   activa: 'obra' | 'tareas' | 'materiales' | 'gente';
+  /** Lo mira soporte y no alguien de la obra. Arriba de las solapas va el aviso. */
+  comoSoporte?: boolean;
 }) {
   const solapas = [
     { id: 'obra', nombre: 'Caja', href: `/obras/${obraId}` },
@@ -233,8 +236,15 @@ export function Pestanias({
     larga y mide unos 66 px sobre los 79 que le tocan. En 13 no entraba y caia
     en dos renglones.
   */
+  /*
+    El aviso va acá y no en cada pantalla porque las cuatro ya ponen las
+    solapas. Pegado a ellas, además, se ve en el único lugar donde siempre se
+    mira: justo antes de tocar algo.
+  */
   return (
-    <nav className="flex gap-1">
+    <>
+      {comoSoporte && <AvisoDeSoporte />}
+      <nav className="flex gap-1">
       {solapas.map((s) => (
         <Link
           key={s.id}
@@ -250,6 +260,30 @@ export function Pestanias({
           {s.nombre}
         </Link>
       ))}
-    </nav>
+      </nav>
+    </>
+  );
+}
+
+/*
+  Que estás en la obra de otro.
+
+  Soporte entra con todos los permisos de un administrador, así que esto no es
+  decoración: una obra ajena se parece bastante a la propia, y lo que se cargue
+  acá por distracción le aparece al cliente en su libro, firmado con tu nombre.
+*/
+function AvisoDeSoporte() {
+  return (
+    <div className="mb-2 flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 rounded-md border border-ladrillo/40 bg-ladrillo/5 px-3 py-2">
+      <p className="text-[11px] font-semibold leading-relaxed text-ladrillo">
+        Obra de otra persona. Entraste como soporte y escribís como administrador.
+      </p>
+      <Link
+        href="/soporte/obras"
+        className="text-[11px] font-semibold text-apagado underline underline-offset-2 hover:text-tinta"
+      >
+        Volver al panel
+      </Link>
+    </div>
   );
 }

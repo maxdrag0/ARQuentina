@@ -16,6 +16,14 @@ que parametriza sola.
 |---|---|
 | `001-inicial.sql` | monedas, usuarios, obras, membresías, rubros, el libro de movimientos, tareas, materiales |
 | `002-ia-bot-y-soporte.sql` | importaciones, mensajes de WhatsApp, planes, registro de soporte |
+| `003-cuentas-y-prueba.sql` | tipo de cuenta, plan efectivo, el mes de prueba |
+| `004-telefono-despues.sql` | el teléfono deja de ser obligatorio al registrarse |
+| `005-comprobantes-por-foto.sql` | la foto de la factura y lo que la IA propone |
+| `006-comprobantes-tablas.sql` | dónde se guardan los comprobantes |
+| `007-rubro-de-la-obra.sql` | rubros propios de cada obra |
+| `008-invitacion-por-link.sql` | el link al mail, sin contraseña |
+| `009-planilla.sql` | la planilla de dos hojas |
+| `010-soporte-administra.sql` | soporte administra la obra que abrió, por una hora |
 
 Se corren en orden y no se editan una vez aplicadas: lo que cambia va en una
 migración nueva.
@@ -41,6 +49,18 @@ migración nueva.
 Los permisos. `es_admin_efectivo()` y `obras_administradas()` están acá para
 que la API y las políticas de RLS las usen, pero **quién puede hacer qué se
 decide en `packages/core`**, con tests que corren sin base de datos.
+
+Con una excepción, desde la migración 010: `es_admin_efectivo()` también da
+verdadero cuando soporte abrió esa obra hace menos de una hora, dejando el
+motivo escrito en `soporte_acciones`. Es el único permiso que la base otorga
+por su cuenta, y la consecuencia hay que decirla fuerte: **cualquier código
+nuevo que inserte en `soporte_acciones` con `accion = 'abrir_obra'` está
+repartiendo permiso de administrador sobre la obra de un tercero.** Hoy ese
+insert existe en un solo lugar, `apps/web/app/soporte/obras/acciones.ts`, que
+antes de escribirlo verifica el claim firmado y el segundo factor.
+
+`packages/db/probar-soporte-admin.mjs` lo prueba contra Postgres, los casos que
+tienen que dar que no incluidos: otra obra, una apertura vieja, y nadie.
 
 RLS entra como segunda barrera cuando exista la API, no antes: una política mal
 escrita sobre un esquema que todavía se mueve da falsa tranquilidad.

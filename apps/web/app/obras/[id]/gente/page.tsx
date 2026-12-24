@@ -48,7 +48,7 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]/gente'>['p
       />
 
       <Pantalla>
-        <Pestanias obraId={obra.id} activa="gente" />
+        <Pestanias obraId={obra.id} activa="gente" comoSoporte={obra.comoSoporte} />
         <Panel
           obraId={obra.id}
           miembros={miembros}

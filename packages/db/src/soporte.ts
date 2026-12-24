@@ -296,9 +296,6 @@ export async function cambiarPlan(datos: {
   return { ok: true };
 }
 
-/** Cuántos minutos vale una apertura antes de que haya que escribir el motivo de nuevo. */
-export const MINUTOS_DE_APERTURA = 60;
-
 /*
   ¿Esta persona de soporte ya escribió por qué entra a esta obra?
 
@@ -306,24 +303,20 @@ export const MINUTOS_DE_APERTURA = 60;
   la obra se abre escribiendo la dirección a mano, y el formulario del motivo
   pasa a ser un trámite que se saltea el que tiene apuro, que es siempre.
 
-  Dura una hora: alcanza para resolver un ticket sin volver a escribir lo
-  mismo, y es poco como para que mañana haya que decir de nuevo a qué se entra.
+  No cuenta las filas acá: le pregunta a `soporte_abrio_email`, que es la misma
+  función de la base con la que `es_admin_efectivo` decide si soporte puede
+  escribir en la obra. Si la hora viviera en dos lados, el día que cambie uno
+  habría una ventana donde la pantalla no deja entrar pero la base sí deja
+  escribir, o al revés.
 
-  Esta sí mira la base para decidir, y no se contradice con la regla de arriba:
-  no decide si alguien es de soporte —eso ya pasó— sino si dejó anotado el
-  motivo. Lo peor que puede hacer una fila de más acá es pedir el motivo dos
-  veces.
+  Esta función sí mira la base para decidir, y no se contradice con la regla de
+  arriba: no decide si alguien es de soporte —eso ya pasó, en el token— sino si
+  dejó anotado el motivo.
 */
 export async function aperturaReciente(actorEmail: string, obraId: string): Promise<boolean> {
   if (!esUuid(obraId)) return false;
   const filas = await sql()`
-    select 1
-      from soporte_acciones
-     where actor_email = ${actorEmail}
-       and accion = 'abrir_obra'
-       and objeto_id = ${obraId}
-       and creada_en > now() - make_interval(mins => ${MINUTOS_DE_APERTURA})
-     limit 1;
+    select soporte_abrio_email(${obraId}::uuid, ${actorEmail}::citext) as abrio;
   `;
-  return filas.length > 0;
+  return filas[0]?.abrio === true;
 }

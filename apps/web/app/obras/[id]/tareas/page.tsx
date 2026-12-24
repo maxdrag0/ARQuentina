@@ -55,7 +55,7 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]/tareas'>['
       />
 
       <Pantalla>
-        <Pestanias obraId={obra.id} activa="tareas" />
+        <Pestanias obraId={obra.id} activa="tareas" comoSoporte={obra.comoSoporte} />
 
         {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
         {obra.esAdmin && <Formulario obraId={obra.id} rubros={rubros} />}

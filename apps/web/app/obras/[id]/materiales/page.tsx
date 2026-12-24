@@ -58,7 +58,7 @@ async function Contenido({
       />
 
       <Pantalla>
-        <Pestanias obraId={obra.id} activa="materiales" />
+        <Pestanias obraId={obra.id} activa="materiales" comoSoporte={obra.comoSoporte} />
 
         {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
         {obra.esAdmin ? (

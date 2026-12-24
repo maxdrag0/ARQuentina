@@ -34,6 +34,12 @@ export default function Pagina({ params }: PageProps<'/soporte/obras/[id]'>) {
   Acá sí se ven los montos, al revés que en el listado. Es la diferencia entre
   buscar y entrar: a soporte se le escribe cuando alguien dice que un número
   está mal, y sin los números no hay nada que contestar.
+
+  Esta pantalla no escribe nada y se queda así. Para corregir está el botón que
+  lleva a las pantallas de la obra de verdad, donde soporte entra con permisos
+  de administrador: las mismas pantallas, las mismas validaciones y el mismo
+  libro. Un segundo juego de formularios "para soporte" sería el lugar perfecto
+  para que un invariante de la plata se escape sin que nadie lo note.
 */
 async function Contenido({ params }: { params: PageProps<'/soporte/obras/[id]'>['params'] }) {
   const quien = await exigirSoporte();
@@ -66,7 +72,9 @@ async function Contenido({ params }: { params: PageProps<'/soporte/obras/[id]'>[
         */}
         <p className="mt-2 rounded-md border border-ladrillo/30 bg-ladrillo/5 px-3 py-2 text-[11px] leading-relaxed text-tinta">
           Esta obra es de otra persona. Entraste como soporte y quedó registrado con tu mail y el
-          motivo que escribiste. Desde acá no se modifica nada.
+          motivo que escribiste. Acá solo mirás; para corregir algo entrá a las pantallas de la
+          obra, donde escribís como administrador y cada cosa queda firmada con tu nombre, a la
+          vista del cliente.
         </p>
 
         <h1 className="ancho-titulo mt-3 text-[22px] font-bold leading-tight">{obra.nombre}</h1>
@@ -78,6 +86,15 @@ async function Contenido({ params }: { params: PageProps<'/soporte/obras/[id]'>[
           <p className="mt-1 text-[11px] font-semibold text-ladrillo">
             Archivada el {obra.archivadaEn.toLocaleDateString('es-AR')}
           </p>
+        )}
+
+        {!obra.archivadaEn && (
+          <Link
+            href={`/obras/${obra.id}`}
+            className="mt-3 flex min-h-11 items-center justify-center rounded-md bg-tinta px-4 text-[13px] font-semibold text-claro"
+          >
+            Entrar a la obra para corregir
+          </Link>
         )}
 
         <Saldos obra={obra} />
