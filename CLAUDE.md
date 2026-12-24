@@ -76,7 +76,7 @@ Plan gratis y plan pago. **Sin publicidad**, decidido: deja centavos y ataca lo 
 
 ## El panel de soporte
 
-Se llama **soporte**, no admin: en ARQuentina `admin` ya es el administrador de una obra y mezclar los dos nombres es como se escapan los permisos. El permiso vive en un **claim firmado** del token, nunca en una columna de la base, con segundo factor cada 12 horas. **El panel no muestra los montos de las obras**: abrir una pide motivo escrito, queda registrado y se le avisa al administrador.
+Se llama **soporte**, no admin: en ARQuentina `admin` ya es el administrador de una obra y mezclar los dos nombres es como se escapan los permisos. El permiso vive en un **claim firmado** del token, nunca en una columna de la base, con segundo factor cada 12 horas. **El listado del panel no muestra los montos de las obras**: entrar a una pide motivo escrito, queda registrado y se le avisa al administrador. Adentro se ve todo y, durante una hora, soporte usa las pantallas de la obra como administrador. Eso lo decide `es_admin_efectivo` mirando `soporte_acciones`, así que **un insert nuevo ahí con `accion = 'abrir_obra'` reparte permiso de administrador sobre la obra de un tercero**.
 
 ## Idioma
 
