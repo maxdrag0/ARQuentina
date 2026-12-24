@@ -32,7 +32,7 @@ export function Telefono({
 
         {guardado ? (
           <>
-            <p className="ancho-plata mt-1 text-[19px] font-semibold tabular-nums">
+            <p className="ancho-cifra mt-1 text-[19px] font-semibold tabular-nums">
               {guardadoEscrito}
             </p>
             <p className={`mt-0.5 text-xs ${verificado ? 'text-verde' : 'text-apagado'}`}>

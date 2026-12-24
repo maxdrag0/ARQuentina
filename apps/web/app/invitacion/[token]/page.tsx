@@ -68,7 +68,7 @@ async function Contenido({ params }: { params: PageProps<'/invitacion/[token]'>[
           <>
             <Aceptar token={token} />
             <p className="mt-3 text-xs leading-relaxed text-apagado">
-              Vas a ver la plata, las tareas y los materiales de la obra. Cargar y modificar lo
+              Vas a ver el dinero, las tareas y los materiales de la obra. Cargar y modificar lo
               hacen los administradores.
             </p>
           </>

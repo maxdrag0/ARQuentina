@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { MONEDAS } from '@arquentina/core';
+import { MONEDAS, paraElegir } from '@arquentina/core';
 import type { Rubro } from '@arquentina/db';
 import { BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
 import { cargar, type EstadoDelFormulario } from './acciones';
@@ -109,7 +109,7 @@ export function Formulario({
             </label>
             <select id="rubroId" name="rubroId" className={CAMPO} defaultValue="">
               <option value="">Sin rubro</option>
-              {rubros.map((r) => (
+              {paraElegir(rubros).map((r) => (
                 <option key={r.id} value={r.id}>
                   {r.nombre}
                 </option>

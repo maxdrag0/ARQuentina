@@ -266,7 +266,7 @@ export function avance(tareas: readonly Tarea[]): { hechas: number; total: numbe
   enum de SQL no lo puede atajar TypeScript, así que los nombres viven acá una
   sola vez y los dos lados leen de la misma lista.
 */
-export type OrigenDato = 'manual' | 'texto' | 'audio' | 'whatsapp' | 'foto';
+export type OrigenDato = 'manual' | 'texto' | 'audio' | 'whatsapp' | 'foto' | 'planilla';
 
 /*
   Cómo se llama cada tipo de obra en pantalla.

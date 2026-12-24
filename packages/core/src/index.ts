@@ -6,6 +6,8 @@ export * from './obra';
 export * from './rubros';
 export * from './unidades';
 export * from './telefono';
+export * from './xlsx';
+export * from './planilla';
 export * from './comprobante';
 export * from './fotos';
 export * from './importar';

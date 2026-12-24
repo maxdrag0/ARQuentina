@@ -207,7 +207,8 @@ export function Volver({ href, children }: { href: ComponentProps<typeof Link>['
 
 /*
   Las pestañas de una obra. Van en todas sus pantallas para que se pueda saltar
-  entre plata, tareas y materiales sin volver atrás: en el celular, "volver" es
+  entre la caja, las tareas y los materiales sin volver atrás: en el celular,
+  "volver" es
   un paso que se siente.
 
   Control segmentado y no subrayados, como en los mockups: las tres opciones se
@@ -221,7 +222,7 @@ export function Pestanias({
   activa: 'obra' | 'tareas' | 'materiales' | 'gente';
 }) {
   const solapas = [
-    { id: 'obra', nombre: 'Plata', href: `/obras/${obraId}` },
+    { id: 'obra', nombre: 'Caja', href: `/obras/${obraId}` },
     { id: 'tareas', nombre: 'Tareas', href: `/obras/${obraId}/tareas` },
     { id: 'materiales', nombre: 'Materiales', href: `/obras/${obraId}/materiales` },
     { id: 'gente', nombre: 'Gente', href: `/obras/${obraId}/gente` },

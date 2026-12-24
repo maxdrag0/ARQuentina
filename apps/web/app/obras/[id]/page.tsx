@@ -131,7 +131,7 @@ function Saldos({ obra }: { obra: ObraConDetalle }) {
         un vistazo, no leyendo el signo.
       */}
       <p
-        className={`ancho-plata text-[34px] font-semibold leading-tight tabular-nums sm:text-[40px] ${
+        className={`ancho-cifra text-[34px] font-semibold leading-tight tabular-nums sm:text-[40px] ${
           Number(principal.saldo) < 0 ? 'text-ladrillo' : 'text-oro'
         }`}
       >
@@ -145,7 +145,7 @@ function Saldos({ obra }: { obra: ObraConDetalle }) {
         >
           <span className={ROTULO}>{s.moneda}</span>
           <span
-            className={`ancho-plata text-[22px] font-semibold tabular-nums ${
+            className={`ancho-cifra text-[22px] font-semibold tabular-nums ${
               Number(s.saldo) < 0 ? 'text-ladrillo' : 'text-verde'
             }`}
           >

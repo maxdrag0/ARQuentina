@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { asignarRubros, buscarRubro, normalizar } from './rubros';
+import { asignarRubros, buscarRubro, normalizar, paraElegir } from './rubros';
 import { RUBROS_BASE, type Rubro } from './obra';
 
 /** Los diecisiete base, como los ve una obra recién creada. */
@@ -208,5 +208,47 @@ describe('una lista entera', () => {
       'sin rubro',
     ]);
     expect(r.filter((x) => x.dudoso)).toHaveLength(0);
+  });
+});
+
+describe('los rubros de un selector', () => {
+  const rubro = (nombre: string, orden: number): Rubro => ({
+    id: nombre, obraId: null, nombre, orden,
+  });
+
+  it('van alfabéticos, no en el orden de la obra', () => {
+    /*
+      En la lista de tareas el orden de la obra cuenta una historia. En un
+      selector de diecisiete renglones no: quien lo abre ya sabe qué palabra
+      busca y tiene que encontrarla con el ojo.
+    */
+    const comoVienenDeLaBase = [
+      rubro('Albañilería', 10), rubro('Plomería', 20), rubro('Electricidad', 30),
+      rubro('Pintura', 50), rubro('Carpintería', 60),
+    ];
+    expect(paraElegir(comoVienenDeLaBase).map((r) => r.nombre)).toEqual([
+      'Albañilería', 'Carpintería', 'Electricidad', 'Pintura', 'Plomería',
+    ]);
+  });
+
+  it('"Otros" queda último aunque empiece con O', () => {
+    /* No es un nombre, es el cajón de lo que no entró en ninguno. */
+    const lista = [rubro('Pintura', 50), rubro('Otros', 999), rubro('Albañilería', 10)];
+    expect(paraElegir(lista).map((r) => r.nombre)).toEqual(['Albañilería', 'Pintura', 'Otros']);
+  });
+
+  it('ordena con las reglas del castellano, no con las de ASCII', () => {
+    /*
+      En ASCII la Ñ cae después de la Z y "Álamo" después de "Zapata". Nadie
+      busca así.
+    */
+    const lista = [rubro('Zinguería', 1), rubro('Ñandubay', 2), rubro('Áridos', 3)];
+    expect(paraElegir(lista).map((r) => r.nombre)).toEqual(['Áridos', 'Ñandubay', 'Zinguería']);
+  });
+
+  it('no toca la lista que recibe', () => {
+    const lista = [rubro('Pintura', 50), rubro('Albañilería', 10)];
+    paraElegir(lista);
+    expect(lista.map((r) => r.nombre)).toEqual(['Pintura', 'Albañilería']);
   });
 });

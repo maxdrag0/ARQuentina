@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { UNIDADES, revisarCantidadEscrita } from '@arquentina/core';
+import { UNIDADES, revisarCantidadEscrita, paraElegir } from '@arquentina/core';
 import type { Rubro } from '@arquentina/db';
 import { BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
 import { agregar, type EstadoDelFormulario } from './acciones';
@@ -179,7 +179,7 @@ function Campos({
         </label>
         <select id="rubroId" name="rubroId" defaultValue={previos?.rubroId ?? ''} className={CAMPO}>
           <option value="">Sin rubro</option>
-          {rubros.map((r) => (
+          {paraElegir(rubros).map((r) => (
             <option key={r.id} value={r.id}>
               {r.nombre}
             </option>

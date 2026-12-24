@@ -166,3 +166,28 @@ export function asignarRubros<T extends { descripcion: string; rubroSugerido?: s
     return { ...item, ...buscarRubro(item.descripcion, rubros) };
   });
 }
+
+/*
+  Los rubros como van en un selector, que no es como van en la lista.
+
+  En la lista de tareas el orden es el de la obra: primero se mueve el suelo,
+  después la estructura, al final la limpieza. Ese orden cuenta una historia y
+  por eso está en la columna `orden`.
+
+  En un selector no sirve para nada. Quien lo abre ya sabe qué palabra busca y
+  la busca con el ojo, no con el calendario: en una lista de diecisiete
+  renglones donde "Pintura" está quinta sin razón visible, hay que leerlos
+  todos. Alfabético se recorre de un vistazo.
+
+  "Otros" queda último aunque empiece con O: no es un nombre, es el cajón
+  donde va lo que no entró en ninguno, y en el medio de la lista parece una
+  especialidad más.
+*/
+export function paraElegir(rubros: readonly Rubro[]): Rubro[] {
+  const esCajon = (r: Rubro) => r.nombre.trim().toLowerCase() === 'otros';
+
+  return [...rubros].sort((a, b) => {
+    if (esCajon(a) !== esCajon(b)) return esCajon(a) ? 1 : -1;
+    return a.nombre.localeCompare(b.nombre, 'es', { sensitivity: 'base' });
+  });
+}

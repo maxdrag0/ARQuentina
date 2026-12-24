@@ -1,7 +1,7 @@
 'use client';
 
 import { useActionState, useRef, useState } from 'react';
-import { TIPOS_QUE_ACEPTAMOS, formatear, type EgresoPropuesto } from '@arquentina/core';
+import { TIPOS_QUE_ACEPTAMOS, formatear, type EgresoPropuesto, paraElegir } from '@arquentina/core';
 import type { Rubro } from '@arquentina/db';
 import { prepararFoto, FotoIlegible } from '@/lib/foto';
 import { APAGADO, Aviso, BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
@@ -204,7 +204,7 @@ function Revision({
         <label htmlFor="rubroId" className={ETIQUETA}>Rubro</label>
         <select id="rubroId" name="rubroId" defaultValue={egreso.rubro?.id ?? ''} className={CAMPO}>
           <option value="">Sin rubro</option>
-          {rubros.map((r) => (
+          {paraElegir(rubros).map((r) => (
             <option key={r.id} value={r.id}>{r.nombre}</option>
           ))}
         </select>

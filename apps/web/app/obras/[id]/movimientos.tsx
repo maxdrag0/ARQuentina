@@ -54,6 +54,18 @@ export function Movimientos({
   const [error, setError] = useState<string | null>(null);
 
   /*
+    Lo anulado NO se ve, salvo que se lo pida.
+
+    El libro guarda todo —anular no borra— pero mostrarlo siempre convierte la
+    lista en un cementerio: en una obra larga, los renglones tachados se mezclan
+    con los que importan y hay que leer dos veces para saber cuáles cuentan. El
+    dato sigue estando, a un toque de distancia, que es donde tiene que estar
+    algo que se mira cuando alguien pregunta y no todos los días.
+  */
+  const [verAnulados, setVerAnulados] = useState(false);
+  const [recienAnule, setRecienAnule] = useState(0);
+
+  /*
     Lo anulado recién, para que el renglón se tache en el acto. El servidor
     revalida y manda los datos de verdad enseguida; mientras tanto esto evita
     el medio segundo en que la pantalla parece no haber hecho nada.
@@ -100,6 +112,7 @@ export function Movimientos({
       for (const id of resultado.ids) nuevos[id] = motivo;
       return nuevos;
     });
+    setRecienAnule(resultado.ids.length);
     setPreguntando(null);
     setAbierto(null);
     salirDeSeleccion();
@@ -107,20 +120,67 @@ export function Movimientos({
 
   const enSeleccion = seleccion.size > 0;
 
+  const estaAnulado = (m: MovimientoEnLista) =>
+    m.anulado || reciennAnulados[m.id] !== undefined;
+
+  const anulados = movimientos.filter(estaAnulado).length;
+  const aLaVista = verAnulados ? movimientos : movimientos.filter((m) => !estaAnulado(m));
+
   return (
     <section className="mt-6">
       <div className="flex items-baseline justify-between gap-2">
         <h2 className="ancho-titulo text-[17px] font-semibold">Movimientos</h2>
-        {puedeAnular && movimientos.length > 0 && !enSeleccion && (
-          <p className="text-[11px] text-apagado">Deslizá un renglón para anularlo</p>
+
+        {anulados > 0 ? (
+          <button
+            type="button"
+            onClick={() => setVerAnulados((v) => !v)}
+            className="text-[11px] text-oro hover:underline"
+          >
+            {verAnulados
+              ? 'Ocultar los anulados'
+              : `Ver ${anulados === 1 ? 'el anulado' : `los ${anulados} anulados`}`}
+          </button>
+        ) : (
+          puedeAnular &&
+          movimientos.length > 0 && (
+            <p className="text-[11px] text-apagado">Deslizá un renglón para anularlo</p>
+          )
         )}
       </div>
 
+      {/*
+        El renglón desaparece al anularlo, y sin una palabra eso se lee como
+        que se borró algo. El aviso dice qué pasó y dónde quedó.
+      */}
+      {recienAnule > 0 && !verAnulados && (
+        <div className="mt-2 flex items-center justify-between gap-2 rounded-md border border-oro-suave bg-papel-oro px-3 py-2">
+          <p className="text-xs text-apagado">
+            {recienAnule === 1 ? 'Se anuló el movimiento.' : `Se anularon ${recienAnule}.`} El
+            saldo ya está actualizado.
+          </p>
+          <button
+            type="button"
+            onClick={() => {
+              setVerAnulados(true);
+              setRecienAnule(0);
+            }}
+            className="shrink-0 text-xs font-semibold text-oro hover:underline"
+          >
+            Verlo
+          </button>
+        </div>
+      )}
+
       {movimientos.length === 0 ? (
         <p className="mt-2 text-[13px] text-apagado">Todavía no hay ninguno.</p>
+      ) : aLaVista.length === 0 ? (
+        <p className="mt-2 text-[13px] text-apagado">
+          Están todos anulados. Tocá «Ver los anulados» para mirarlos.
+        </p>
       ) : (
         <ul className={`mt-2 space-y-1.5 ${enSeleccion ? 'pb-16' : ''}`}>
-          {movimientos.map((m) => {
+          {aLaVista.map((m) => {
             const motivoNuevo = reciennAnulados[m.id];
             const anulado = m.anulado || motivoNuevo !== undefined;
             return (
@@ -522,7 +582,7 @@ function PorQue({
           {cuantos === 1 ? 'Anular el movimiento' : `Anular ${cuantos} movimientos`}
         </h3>
         <p className="mt-1 text-xs leading-relaxed text-apagado">
-          La plata vuelve al saldo en el momento. El renglón queda tachado con el motivo, para que
+          El importe vuelve al saldo en el momento. El renglón queda tachado con el motivo, para que
           se sepa qué pasó.
         </p>
 

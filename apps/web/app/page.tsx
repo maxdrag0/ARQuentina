@@ -88,7 +88,7 @@ function Entrada() {
         <p className={ROTULO}>Seguimiento de obra</p>
         <h1 className="ancho-titulo mt-2 text-[34px] font-semibold leading-[1.05]">ARQuentina</h1>
         <p className="mt-3 max-w-xs text-sm leading-relaxed text-apagado">
-          La plata, las tareas y los materiales de una obra, claros para todos los que trabajan en
+          El dinero, las tareas y los materiales de una obra, claros para todos los que trabajan en
           ella.
         </p>
         <div className="mt-7 flex flex-wrap gap-2">
@@ -173,7 +173,7 @@ function Tarjeta({ obra }: { obra: ObraEnLista }) {
                 className={i > 0 ? 'mt-1.5 border-t border-linea-suave pt-1.5' : ''}
               >
                 <dt className={ROTULO}>{s.moneda} disponibles</dt>
-                <dd className={`ancho-plata text-[21px] font-semibold tabular-nums ${colorDeSaldo(s.saldo, i)}`}>
+                <dd className={`ancho-cifra text-[21px] font-semibold tabular-nums ${colorDeSaldo(s.saldo, i)}`}>
                   {formatear(Number(s.saldo), s.moneda, { pais: obra.pais })}
                 </dd>
               </div>
