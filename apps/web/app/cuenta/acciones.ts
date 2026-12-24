@@ -39,6 +39,6 @@ export async function cargarTelefono(_previo: Resultado, datos: FormData): Promi
     recarga, que se lee como que no funcionó.
   */
   revalidatePath('/cuenta');
-  revalidatePath('/');
+  revalidatePath('/obras');
   return { listo: leido.texto };
 }

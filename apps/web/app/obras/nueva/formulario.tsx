@@ -170,7 +170,7 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
         >
           {enviando ? 'Creando…' : 'Crear la obra'}
         </button>
-        <a href="/" className={BOTON.secundario}>
+        <a href="/obras" className={BOTON.secundario}>
           Cancelar
         </a>
       </div>
