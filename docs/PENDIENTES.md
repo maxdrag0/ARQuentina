@@ -5,7 +5,7 @@ Dos listas que no se mezclan.
 - **«Decime qué está pendiente»** → solo la primera parte: lo que se puede hacer ahora.
 - **«Decime TODOS los pendientes»** → también los diferidos del final.
 
-Última revisión: 23 de diciembre de 2026.
+Última revisión: 24 de diciembre de 2026.
 
 ---
 
@@ -15,11 +15,12 @@ En orden de lo que más destraba.
 
 | | Depende de | Por qué importa |
 |---|---|---|
-| **Cargar movimientos** | nada | Hoy el presupuesto solo se carga al crear la obra. Falta el gasto, el ingreso y el cambio de moneda, que es el uso de todos los días |
-| **Tareas y materiales** | nada | Incluye la importación por IA, que ya está escrita y testeada en `packages/ia` pero no tiene pantalla |
-| **Invitar gente a una obra** | nada | Sin esto la obra es de una sola persona y se pierde la promesa del producto |
-| **Clerk en castellano** | nada | La pantalla de registro está en inglés |
+| **Los textos de interfaz afuera de los componentes** | nada | Es la regla del CLAUDE.md que el código todavía no cumple. Hoy están escritos adentro de cada pantalla. Cuanto más se espera, más cuesta: ya son quince archivos |
+| **Las rutas de la API** | nada | Es el prerrequisito de la app de celular. La web habla con la base directo, y Expo no puede |
 | **El panel de soporte** | nada | Reusar lo de `microservicios` y `lavadero-ecommerce` |
+| **Guardar la foto del comprobante** | dónde guardarla | El campo `importaciones.imagen_path` está listo y vacío: hoy la foto se lee y se tira. Hace falta un lugar donde poner los archivos (Vercel Blob o similar) |
+| **Atar el material comprado al egreso** | decisión | `materiales.movimiento_id` existe y no se usa. Marcar algo como comprado no lo liga a la plata que salió |
+| **La app de celular (Expo)** | las rutas de la API | Después de la web, como se decidió |
 | **Probar la transcripción de verdad** | clave de Gemini | Hoy está testeada contra un cliente falso |
 | **El webhook de WhatsApp** | número de prueba de Meta | **Max lo dejó para después (23/12/2026).** No se toca hasta que avise |
 
@@ -27,10 +28,17 @@ En orden de lo que más destraba.
 
 | | |
 |---|---|
-| Entrar y registrarse | Clerk, con email o Google. Sin SMS |
-| Mis obras | Lista con saldos por moneda, estado vacío y aviso de teléfono faltante |
+| Entrar y registrarse | Clerk, en castellano, con email o Google. Sin SMS |
+| Mis obras | Lista con saldos por moneda, estado vacío y aviso de teléfono faltante que lleva a cargarlo |
 | Crear una obra | Con tipo, dirección, monedas y presupuesto opcional |
 | Ver una obra | Saldos y movimientos, con el permiso adentro de la consulta |
+| Cargar movimientos | Gasto, ingreso y cambio de moneda, con la fecha en la hora de la obra |
+| Tareas | Por rubro, con filtros, firma de quién la terminó y la fila entera como objetivo del dedo |
+| Materiales | Por rubro, con cantidades que respetan la unidad |
+| Foto de una factura | Lee el comprobante y propone un egreso para revisar. Falta la clave de Gemini |
+| **Invitar gente** | Link con token, que vence en siete días y se quema al usarlo. Nombrar administradores mira el plan del otro |
+| **Mi cuenta** | Cargar y cambiar el teléfono. El 0 y el 15 se sacan solos |
+| **La paleta de los mockups** | Colores, tipografía y tamaños de los diseños originales, vistos a 375 px con datos reales |
 
 ## Lo que depende de vos
 
@@ -38,7 +46,7 @@ En orden de lo que más destraba.
 |---|---|---|
 | **Clave de Gemini** | transcribir audios e interpretar listas | en Google AI Studio. **Con facturación activa en el proyecto**: la cuota gratis entrena con lo que le mandás y por acá pasan datos de clientes |
 | **Cuenta de Meta Business** | el número de prueba destraba el bot entero | diferido por Max el 23/12/2026 |
-| **Cuenta de Vercel** | ver la web desde el celular | no urge, primero corre local |
+| **Cuenta de Vercel** | que el cliente pueda abrirla desde su celular | es lo único que falta para mostrarla afuera |
 | **Probar el formulario** | encontrar lo que yo no veo | creá una obra de verdad y contame qué molesta |
 
 ### Decidido y andando
