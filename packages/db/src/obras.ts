@@ -7,6 +7,7 @@
 */
 
 import { sql } from './cliente';
+import { esUuid } from './uuid';
 
 export interface SaldoDeMoneda {
   moneda: string;
@@ -191,6 +192,15 @@ export async function obraPara(
   obraId: string,
   usuarioId: string,
 ): Promise<ObraConDetalle | null> {
+  /*
+    El id viene de la barra de direcciones, así que puede ser cualquier cosa.
+    Sin esta guarda, /obras/2 le manda un "2" a Postgres, que corta la
+    consulta con un error de tipo y la pantalla sale como un 500. Quien
+    escribe un id a mano tiene que ver un 404 igual que quien escribe uno que
+    no existe: las dos cosas significan lo mismo —ahí no hay nada para esa
+    persona— y además un 500 cuenta de qué está hecho el backend.
+  */
+  if (!esUuid(obraId) || !esUuid(usuarioId)) return null;
   const filas = await sql()`
     select o.id, o.nombre, o.tipo::text, o.direccion, o.ciudad, o.pais,
            o.moneda_principal, o.moneda_secundaria, o.creada_en,
