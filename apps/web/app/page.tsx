@@ -1,8 +1,6 @@
-import { Suspense } from 'react';
-import Link from 'next/link';
 import { SignInButton, SignUpButton } from '@clerk/nextjs';
+import { COLUMNA, Encabezado, Pie } from '@/components/publico';
 import { BOTON, ROTULO } from '@/components/ui';
-import { usuarioActual } from '@/lib/sesion';
 
 /*
   La home pública.
@@ -35,50 +33,6 @@ export default function Home() {
   );
 }
 
-/* El ancho de todo: una columna, como la app. */
-const COLUMNA = 'mx-auto w-full max-w-3xl px-4 sm:px-6';
-
-function Encabezado() {
-  return (
-    <header className="sticky top-0 z-10 bg-tinta text-claro">
-      <div className={`${COLUMNA} flex items-center justify-between gap-3 py-3`}>
-        <span className="ancho-titulo text-[15px] font-bold">ARQuentina</span>
-        {/*
-          El botón depende de si hay sesión, que es dato del pedido. Va adentro
-          de Suspense para que el resto de la página siga siendo estática y
-          salga del borde sin esperar a nadie.
-        */}
-        <Suspense fallback={<span className="h-9 w-20" />}>
-          <BotonDeEntrada />
-        </Suspense>
-      </div>
-    </header>
-  );
-}
-
-async function BotonDeEntrada() {
-  const usuario = await usuarioActual();
-
-  if (usuario) {
-    return (
-      <Link
-        href="/obras"
-        className="rounded-md bg-claro px-3 py-1.5 text-[13px] font-semibold text-tinta transition-colors hover:bg-white"
-      >
-        Mis obras
-      </Link>
-    );
-  }
-
-  return (
-    <SignInButton forceRedirectUrl="/obras">
-      <button className="rounded-md border border-apagado-claro px-3 py-1.5 text-[13px] font-semibold text-claro transition-colors hover:border-claro">
-        Entrar
-      </button>
-    </SignInButton>
-  );
-}
-
 function Principio() {
   return (
     <section className={`${COLUMNA} pb-10 pt-12 sm:pb-14 sm:pt-16`}>
@@ -108,10 +62,6 @@ function Principio() {
           </button>
         </SignInButton>
       </div>
-
-      <p className="mt-3 text-xs text-apagado">
-        Dos obras gratis, para siempre. El primer mes, con todo.
-      </p>
 
       <TarjetaDeObra />
     </section>
@@ -350,12 +300,11 @@ function Final() {
   return (
     <section className={`${COLUMNA} py-14 sm:py-20`}>
       <h2 className="ancho-titulo max-w-lg text-[26px] font-semibold leading-tight sm:text-[32px]">
-        Dos obras, gratis.
+        Empezá por la obra que tenés abierta hoy.
       </h2>
       <p className="mt-3 max-w-md text-[15px] leading-relaxed text-apagado">
-        El límite son dos obras activas donde sos vos el administrador. Entrar a una obra que
-        administra otro no tiene límite ni cuesta nada. Al registrarte arrancás con un mes con
-        todas las funciones.
+        Cargás el presupuesto, invitás a los que tienen que ver, y a la semana ya sabés en qué se
+        fue la plata. Si después querés seguir otra, seguís otra.
       </p>
       <div className="mt-7 flex flex-col gap-2 sm:flex-row">
         {/* forceRedirectUrl y no la variable de entorno: adónde va alguien
@@ -370,18 +319,5 @@ function Final() {
         </SignInButton>
       </div>
     </section>
-  );
-}
-
-function Pie() {
-  return (
-    <footer className="border-t border-linea">
-      <div
-        className={`${COLUMNA} flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-6 text-xs text-apagado`}
-      >
-        <span>ARQuentina · Hecho en Rosario</span>
-        <span>Los montos se muestran con el país de cada obra.</span>
-      </div>
-    </footer>
   );
 }

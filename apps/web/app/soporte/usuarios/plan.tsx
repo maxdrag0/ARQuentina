@@ -10,8 +10,35 @@ import { cambiarPlanDeUsuario } from './acciones';
   cuenta de otro, así que no puede estar a un clic de distancia en una lista
   de cincuenta: un botón visible en cada fila se aprieta por error tarde o
   temprano.
+
+  El `key` no es decorativo. `useActionState` se queda con el último resultado
+  para siempre, así que después de guardar la fila quedaba clavada en "listo"
+  y el único modo de volver a tocar esa cuenta era recargar la página. Cambiar
+  la llave monta el formulario de cero, que es lo que de verdad limpia el
+  estado: React no da forma de reiniciarlo a mano.
 */
 export function Plan({ usuarioId, nombre }: { usuarioId: string; nombre: string }) {
+  const [vuelta, setVuelta] = useState(0);
+
+  return (
+    <Cambio
+      key={vuelta}
+      usuarioId={usuarioId}
+      nombre={nombre}
+      deNuevo={() => setVuelta((v) => v + 1)}
+    />
+  );
+}
+
+function Cambio({
+  usuarioId,
+  nombre,
+  deNuevo,
+}: {
+  usuarioId: string;
+  nombre: string;
+  deNuevo: () => void;
+}) {
   const [abierto, setAbierto] = useState(false);
   const [estado, enviar, enviando] = useActionState(cambiarPlanDeUsuario, null);
 
@@ -28,7 +55,18 @@ export function Plan({ usuarioId, nombre }: { usuarioId: string; nombre: string 
   }
 
   if (estado?.listo) {
-    return <p className="mt-2 text-[11px] font-semibold text-verde">Listo, quedó registrado.</p>;
+    return (
+      <div className="mt-2 flex flex-wrap items-baseline gap-x-3 gap-y-1">
+        <p className="text-[11px] font-semibold text-verde">Listo, quedó registrado.</p>
+        <button
+          type="button"
+          onClick={deNuevo}
+          className="text-[11px] font-semibold text-apagado underline underline-offset-2 hover:text-tinta"
+        >
+          Cambiar otra vez
+        </button>
+      </div>
+    );
   }
 
   return (

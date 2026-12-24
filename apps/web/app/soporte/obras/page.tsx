@@ -18,7 +18,7 @@ async function Contenido({
   searchParams: PageProps<'/soporte/obras'>['searchParams'];
 }) {
   const quien = await exigirSoporte();
-  const { q } = await searchParams;
+  const { q, falta } = await searchParams;
   const buscado = typeof q === 'string' ? q : '';
   const obras = await buscarObras(buscado);
 
@@ -49,8 +49,20 @@ async function Contenido({
         */}
         <p className="mt-3 rounded-md border border-linea bg-papel-oro px-3 py-2 text-[11px] leading-relaxed text-tinta">
           Acá no se ven montos, movimientos ni presupuestos. Para entrar a una obra hay que escribir
-          el motivo; queda registrado y se le avisa a quien la administra.
+          el motivo; queda registrado y se le avisa a quien la administra. Adentro sí se ve todo.
         </p>
+
+        {/*
+          Se llega acá cuando alguien escribió la dirección de una obra a mano
+          sin pasar por el motivo. No es un error de la persona: es la puerta
+          haciendo lo suyo, así que el texto explica qué falta y no reta.
+        */}
+        {falta === 'motivo' && (
+          <p className="mt-2 rounded-md border border-ladrillo/30 bg-ladrillo/5 px-3 py-2 text-[11px] leading-relaxed text-tinta">
+            Para entrar a una obra hay que escribir el motivo. Buscala abajo y entrá desde ahí; lo
+            que escribís vale una hora.
+          </p>
+        )}
 
         <ul className="mt-3 space-y-2">
           {obras.map((o) => (

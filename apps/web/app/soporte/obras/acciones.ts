@@ -1,20 +1,22 @@
 'use server';
 
+import { redirect } from 'next/navigation';
 import { registrarAccion } from '@arquentina/db';
 import { accesoDeSoporte } from '@/lib/soporte';
 
 /*
-  Dejar registrado que soporte abrió una obra.
+  Anotar el motivo y entrar a la obra.
 
-  No abre nada todavía: por ahora solo escribe el motivo y avisa. La pantalla
-  de la obra vista desde soporte es lo que falta, y hasta que exista es mejor
-  que el registro ya esté funcionando que al revés. Un panel que primero
-  aprende a mirar y después a anotar nunca termina de aprender a anotar.
+  El orden importa y es este: primero se escribe el registro, después se
+  redirige. Si el insert falla no se entra a ningún lado. Al revés —abrir y
+  anotar después— el día que la base esté lenta quedaría una obra abierta sin
+  una línea que diga quién entró y por qué, que es exactamente lo único que
+  este panel promete.
 */
-export async function anotarAperturaDeObra(
-  _previo: { error?: string; listo?: boolean } | null,
+export async function abrirObra(
+  _previo: { error?: string } | null,
   datos: FormData,
-): Promise<{ error?: string; listo?: boolean }> {
+): Promise<{ error?: string }> {
   const acceso = await accesoDeSoporte();
   if (!acceso.ok) return { error: 'Tu verificación venció. Volvé a entrar al panel.' };
 
@@ -36,5 +38,10 @@ export async function anotarAperturaDeObra(
     return { error: 'No se pudo registrar. Sin registro no se abre nada.' };
   }
 
-  return { listo: true };
+  /*
+    Fuera del try: `redirect` funciona tirando una excepción, así que adentro
+    la atraparía el catch y la pantalla diría que no se pudo registrar cuando
+    en realidad se registró bien.
+  */
+  redirect(`/soporte/obras/${obraId}`);
 }

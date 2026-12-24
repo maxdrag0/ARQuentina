@@ -295,3 +295,35 @@ export async function cambiarPlan(datos: {
 
   return { ok: true };
 }
+
+/** Cuántos minutos vale una apertura antes de que haya que escribir el motivo de nuevo. */
+export const MINUTOS_DE_APERTURA = 60;
+
+/*
+  ¿Esta persona de soporte ya escribió por qué entra a esta obra?
+
+  Es el chequeo que hace que el motivo sirva para algo. Sin esto la pantalla de
+  la obra se abre escribiendo la dirección a mano, y el formulario del motivo
+  pasa a ser un trámite que se saltea el que tiene apuro, que es siempre.
+
+  Dura una hora: alcanza para resolver un ticket sin volver a escribir lo
+  mismo, y es poco como para que mañana haya que decir de nuevo a qué se entra.
+
+  Esta sí mira la base para decidir, y no se contradice con la regla de arriba:
+  no decide si alguien es de soporte —eso ya pasó— sino si dejó anotado el
+  motivo. Lo peor que puede hacer una fila de más acá es pedir el motivo dos
+  veces.
+*/
+export async function aperturaReciente(actorEmail: string, obraId: string): Promise<boolean> {
+  if (!esUuid(obraId)) return false;
+  const filas = await sql()`
+    select 1
+      from soporte_acciones
+     where actor_email = ${actorEmail}
+       and accion = 'abrir_obra'
+       and objeto_id = ${obraId}
+       and creada_en > now() - make_interval(mins => ${MINUTOS_DE_APERTURA})
+     limit 1;
+  `;
+  return filas.length > 0;
+}

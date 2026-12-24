@@ -1,8 +1,15 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { anotarAperturaDeObra } from './acciones';
+import { abrirObra } from './acciones';
 
+/*
+  El motivo, y recién después la obra.
+
+  Arranca cerrado a propósito. Entrar a la obra de un cliente no puede ser un
+  clic suelto en una lista de cincuenta: lo que frena es tener que escribir por
+  qué, y eso solo frena si se escribe antes y no después.
+*/
 export function Abrir({
   obraId,
   nombre,
@@ -13,16 +20,7 @@ export function Abrir({
   adminEmail: string | null;
 }) {
   const [abierto, setAbierto] = useState(false);
-  const [estado, enviar, enviando] = useActionState(anotarAperturaDeObra, null);
-
-  if (estado?.listo) {
-    return (
-      <p className="mt-2 text-[11px] leading-relaxed text-verde">
-        Quedó registrado{adminEmail ? ` y se le avisa a ${adminEmail}` : ''}. La pantalla de la obra
-        desde soporte todavía no existe.
-      </p>
-    );
-  }
+  const [estado, enviar, enviando] = useActionState(abrirObra, null);
 
   if (!abierto) {
     return (
@@ -31,7 +29,7 @@ export function Abrir({
         onClick={() => setAbierto(true)}
         className="mt-2 text-[11px] font-semibold text-apagado underline underline-offset-2 hover:text-tinta"
       >
-        Abrir esta obra
+        Entrar a esta obra
       </button>
     );
   }
@@ -54,7 +52,8 @@ export function Abrir({
 
       <p className="text-[11px] leading-relaxed text-apagado">
         Queda tu mail, la fecha y este texto.
-        {adminEmail ? ` Se le avisa a ${adminEmail}.` : ''}
+        {adminEmail ? ` Se le avisa a ${adminEmail}.` : ''} Vale una hora; después hay que escribirlo
+        de nuevo.
       </p>
 
       {estado?.error && <p className="text-[11px] font-semibold text-ladrillo">{estado.error}</p>}
@@ -65,7 +64,7 @@ export function Abrir({
           disabled={enviando}
           className="h-9 rounded-md bg-tinta px-3 text-[13px] font-semibold text-claro disabled:opacity-50"
         >
-          {enviando ? 'Registrando…' : 'Registrar y abrir'}
+          {enviando ? 'Entrando…' : 'Registrar y entrar'}
         </button>
         <button
           type="button"

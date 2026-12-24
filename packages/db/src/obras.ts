@@ -248,6 +248,78 @@ export async function obraPara(
   };
 }
 
+
+export interface ObraVistaPorSoporte extends ObraConDetalle {
+  archivadaEn: Date | null;
+}
+
+/*
+  La misma obra, pero sin el `join` que pide ser miembro: la que ve soporte.
+
+  Acá SÍ vienen los saldos. El listado del panel no los trae a propósito, pero
+  una obra que se abrió con motivo escrito y registrado se ve entera: a soporte
+  se le escribe justamente cuando alguien dice que un número está mal, y una
+  pantalla sin los números no sirve para contestarle.
+
+  Esta función no decide nada, y por eso el nombre dice para quién es. El
+  permiso es del que llama y vive en `apps/web/lib/soporte.ts`: claim firmado,
+  segundo factor de menos de 12 horas y una apertura registrada para esta obra.
+  Llamada desde cualquier otro lado no hay nada que frene a nadie.
+
+  Trae también las archivadas, al revés que `obraPara`. El día que alguien
+  escriba va a ser porque archivó lo que no quería archivar.
+*/
+export async function obraParaSoporte(obraId: string): Promise<ObraVistaPorSoporte | null> {
+  if (!esUuid(obraId)) return null;
+  const filas = await sql()`
+    select o.id, o.nombre, o.tipo::text, o.direccion, o.ciudad, o.pais,
+           o.moneda_principal, o.moneda_secundaria, o.creada_en, o.archivada_en,
+           coalesce((
+             select json_agg(json_build_object('moneda', s.moneda,
+                                               'saldo',  s.saldo::text)
+                             order by s.moneda)
+               from saldos_obra s where s.obra_id = o.id
+           ), '[]'::json) as saldos,
+           (select count(*) from tareas t
+             where t.obra_id = o.id and t.eliminada_en is null
+               and t.hecha_en is null)::int as tareas_pendientes,
+           (select count(*) from tareas t
+             where t.obra_id = o.id and t.eliminada_en is null
+               and t.hecha_en is not null)::int as tareas_hechas,
+           (select count(*) from materiales x
+             where x.obra_id = o.id and x.eliminado_en is null
+               and x.comprado_en is null)::int as materiales_pendientes,
+           (select count(*) from materiales x
+             where x.obra_id = o.id and x.eliminado_en is null
+               and x.comprado_en is not null)::int as materiales_comprados
+      from obras o
+     where o.id = ${obraId};
+  `;
+  const f = filas[0];
+  if (!f) return null;
+  return {
+    id: f.id,
+    nombre: f.nombre,
+    tipo: f.tipo,
+    direccion: f.direccion,
+    ciudad: f.ciudad,
+    pais: f.pais,
+    monedaPrincipal: f.moneda_principal,
+    monedaSecundaria: f.moneda_secundaria,
+    /*
+      Siempre false. Soporte no escribe en la obra de nadie, así que todo lo
+      que la interfaz esconde detrás de `esAdmin` queda escondido también acá.
+    */
+    esAdmin: false,
+    saldos: f.saldos,
+    tareasPendientes: f.tareas_pendientes,
+    tareasHechas: f.tareas_hechas,
+    materialesPendientes: f.materiales_pendientes,
+    materialesComprados: f.materiales_comprados,
+    creadaEn: new Date(f.creada_en),
+    archivadaEn: f.archivada_en ? new Date(f.archivada_en) : null,
+  };
+}
 export interface PataDeMovimiento {
   moneda: string;
   monto: string;
