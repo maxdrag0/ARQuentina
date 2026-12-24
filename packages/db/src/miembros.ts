@@ -132,6 +132,13 @@ export async function invitar(
     returning id, email, token, vence_en;
   `;
   const f = filas[0];
+  /*
+    Un insert con returning siempre trae una fila o levanta. Si no la trajo,
+    algo mas grande se rompio y devolver una invitacion a medias seria peor:
+    la pantalla mostraria un link que no existe.
+  */
+  if (!f) throw new Error('No se pudo crear la invitacion.');
+
   const yo = await sql()`select nombre from usuarios where id = ${quien};`;
   return {
     id: f.id,

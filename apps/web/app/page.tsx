@@ -32,7 +32,15 @@ async function Contenido() {
       <header className="sticky top-0 z-10 bg-tinta text-claro">
         <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <span className="ancho-titulo text-[15px] font-bold">ARQuentina</span>
-          <UserButton />
+          {/*
+            "Mi cuenta" va adentro del menú de la foto, que es donde se lo
+            busca. Clerk maneja el nombre y el mail; el teléfono es nuestro.
+          */}
+          <UserButton>
+            <UserButton.MenuItems>
+              <UserButton.Link label="Mi teléfono" labelIcon={<span aria-hidden>☎</span>} href="/cuenta" />
+            </UserButton.MenuItems>
+          </UserButton>
         </div>
       </header>
 
@@ -102,14 +110,25 @@ function Entrada() {
   conviene cargarlo, en vez de dejar un hueco sin explicación.
 */
 function FaltaElTelefono() {
+  /*
+    Es un link y no un cartel. Avisar que falta algo sin dar el lugar donde
+    cargarlo es mandar a la persona a buscarlo: eso era exactamente lo que
+    pasaba, porque la pantalla de la cuenta no existía.
+  */
   return (
-    <div className="mt-5 rounded-md border border-oro-suave bg-papel-oro px-3 py-2.5">
-      <p className="text-[13px] font-semibold text-oro">Te falta cargar tu teléfono</p>
+    <Link
+      href="/cuenta"
+      className="mt-5 block rounded-md border border-oro-suave bg-papel-oro px-3 py-2.5 transition-colors hover:border-oro"
+    >
+      <div className="flex items-start justify-between gap-2">
+        <p className="text-[13px] font-semibold text-oro">Te falta cargar tu teléfono</p>
+        <span aria-hidden className="shrink-0 text-sm leading-none text-oro">›</span>
+      </div>
       <p className="mt-0.5 text-xs leading-relaxed text-apagado">
         Sin un número verificado por WhatsApp no vas a poder cargar gastos ni pedir tareas por
-        mensaje.
+        mensaje. Cargalo acá.
       </p>
-    </div>
+    </Link>
   );
 }
 

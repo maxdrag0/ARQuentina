@@ -103,3 +103,46 @@ export async function usuarioPorId(id: string): Promise<Usuario | null> {
     creadoEn: new Date(f.creado_en),
   };
 }
+
+/*
+  El teléfono, que lo carga la persona y lo verifica el bot.
+
+  Clerk se quedó con el mail, la contraseña y el nombre; el teléfono lo pedimos
+  nosotros (ver migración 004). Se guarda en E.164 porque es lo que el bot va a
+  buscar cuando le llegue un mensaje.
+
+  Cambiar el número vuelve a dejarlo SIN verificar, siempre. Si no, alguien
+  podría verificar un número suyo y después cambiarlo por el de otro
+  conservando el sello: el bot le creería al número nuevo sin que nadie lo
+  haya probado.
+*/
+export class TelefonoDeOtro extends Error {
+  constructor() {
+    super('Ese número ya está en otra cuenta. Si es tuyo, escribinos.');
+    this.name = 'TelefonoDeOtro';
+  }
+}
+
+export async function guardarTelefono(usuarioId: string, e164: string): Promise<boolean> {
+  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(usuarioId)) {
+    return false;
+  }
+
+  try {
+    const filas = await sql()`
+      update usuarios
+         set telefono = ${e164}, telefono_ok = false, telefono_ok_en = null
+       where id = ${usuarioId} and borrado_en is null
+      returning id;
+    `;
+    return filas.length > 0;
+  } catch (e) {
+    /*
+      `telefono` es único: un teléfono es una persona. Postgres devuelve 23505
+      y sin esto subiría como un error de base de datos a la pantalla.
+    */
+    const codigo = (e as { code?: string })?.code;
+    if (codigo === '23505') throw new TelefonoDeOtro();
+    throw e;
+  }
+}
