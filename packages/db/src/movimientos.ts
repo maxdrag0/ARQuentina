@@ -1,4 +1,5 @@
 import { sql } from './cliente';
+import { esUuid, soloUuids } from './uuid';
 import { NoEsAdministrador } from './errores';
 
 /*
@@ -106,6 +107,8 @@ export async function anularMovimiento(
   usuarioId: string,
   motivo: string,
 ): Promise<boolean> {
+  if (!esUuid(movimientoId) || !esUuid(obraId) || !esUuid(usuarioId)) return false;
+
   const filas = await sql()`
     update movimientos
        set anulado_en = now(), anulado_por = ${usuarioId}, motivo_anulado = ${motivo}
@@ -116,4 +119,36 @@ export async function anularMovimiento(
     returning id;
   `;
   return filas.length > 0;
+}
+
+/*
+  Anular varios de una, que es lo que pide la multiselección.
+
+  Una sola sentencia y no un for: si fueran N consultas, perder la señal a la
+  mitad dejaría la mitad anulada y la otra mitad no, y quien lo hizo vería un
+  error sin saber qué quedó. Así o entran todos o no entra ninguno.
+
+  Devuelve los ids que realmente se anularon. Un movimiento ya anulado, de otra
+  obra o inventado no entra en la lista: la pantalla se entera de cuáles
+  cambiaron sin tener que creerle al pedido.
+*/
+export async function anularMovimientos(
+  ids: readonly string[],
+  obraId: string,
+  usuarioId: string,
+  motivo: string,
+): Promise<string[]> {
+  const limpios = soloUuids(ids);
+  if (limpios.length === 0 || !esUuid(obraId) || !esUuid(usuarioId)) return [];
+
+  const filas = await sql()`
+    update movimientos
+       set anulado_en = now(), anulado_por = ${usuarioId}, motivo_anulado = ${motivo}
+     where id = any(${limpios}::uuid[])
+       and obra_id = ${obraId}
+       and anulado_en is null
+       and es_admin_efectivo(${obraId}::uuid, ${usuarioId}::uuid)
+    returning id;
+  `;
+  return filas.map((f) => f.id as string);
 }

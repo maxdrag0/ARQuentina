@@ -1,5 +1,6 @@
 import type { OrigenDato } from '@arquentina/core';
 import { sql } from './cliente';
+import { esUuid } from './uuid';
 import { NoEsAdministrador, RubroAjeno } from './errores';
 
 /*
@@ -12,8 +13,6 @@ import { NoEsAdministrador, RubroAjeno } from './errores';
   esa tarea" — y una acción de servidor es una dirección a la que cualquiera
   puede escribir, no solo nuestra propia pantalla.
 */
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const esUuid = (x: string) => UUID.test(x);
 
 /*
   Que el rubro sea de esta obra, o uno de los base.

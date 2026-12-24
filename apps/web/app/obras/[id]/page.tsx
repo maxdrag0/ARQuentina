@@ -10,6 +10,7 @@ import {
 } from '@arquentina/db';
 import { Barra, Pantalla, Pestanias, ROTULO, Tarjeta } from '@/components/ui';
 import { usuarioActual } from '@/lib/sesion';
+import { Movimientos } from './movimientos';
 
 export default function Detalle({ params }: PageProps<'/obras/[id]'>) {
   return (
@@ -66,7 +67,7 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
           </div>
         )}
 
-        <Movimientos obra={obra} movimientos={movimientos} />
+        <Movimientos obra={obra} movimientos={movimientos} puedeAnular={obra.esAdmin} />
       </Pantalla>
     </>
   );
@@ -153,71 +154,5 @@ function Saldos({ obra }: { obra: ObraConDetalle }) {
         </div>
       ))}
     </Tarjeta>
-  );
-}
-
-function Movimientos({
-  obra,
-  movimientos,
-}: {
-  obra: ObraConDetalle;
-  movimientos: MovimientoEnLista[];
-}) {
-  return (
-    <section className="mt-6">
-      <h2 className="ancho-titulo text-[17px] font-semibold">Movimientos</h2>
-
-      {movimientos.length === 0 ? (
-        <p className="mt-2 text-[13px] text-apagado">Todavía no hay ninguno.</p>
-      ) : (
-        <ul className="mt-2 space-y-1.5">
-          {movimientos.map((m) => (
-            <li key={m.id} className="rounded-md border border-linea bg-papel px-3 py-2.5">
-              {/*
-                En el celular el monto va debajo de la descripción, no al lado.
-                "$2.490.000,00" junto a "Pasé dólares para el hormigón" en 375 px
-                deja la descripción en una columna de tres palabras de ancho.
-              */}
-              <div className="flex items-baseline justify-between gap-3">
-                <p
-                  className={`min-w-0 text-sm leading-snug ${
-                    m.anulado ? 'text-apagado line-through' : ''
-                  }`}
-                >
-                  {m.concepto}
-                </p>
-                <div className={`shrink-0 text-right ${m.anulado ? 'line-through opacity-60' : ''}`}>
-                  {m.patas.map((p) => (
-                    <p
-                      key={p.moneda}
-                      className={`text-[13px] font-semibold tabular-nums ${
-                        Number(p.monto) < 0 ? 'text-ladrillo' : 'text-verde'
-                      }`}
-                    >
-                      {formatear(Number(p.monto), p.moneda, { pais: obra.pais })}
-                    </p>
-                  ))}
-                </div>
-              </div>
-
-              <p className="mt-0.5 text-[11px] text-apagado">
-                {formatearFecha(m.fecha)}
-                {m.rubro && ` · ${m.rubro}`}
-                {` · ${m.cargadoPor}`}
-              </p>
-
-              {/*
-                Un movimiento anulado se muestra tachado y con el motivo, no se
-                esconde. El libro es un registro: una plata que estuvo y se dio
-                de baja es información. Los saldos sí lo ignoran.
-              */}
-              {m.anulado && m.motivoAnulado && (
-                <p className="mt-0.5 text-[11px] text-ladrillo">Anulado: {m.motivoAnulado}</p>
-              )}
-            </li>
-          ))}
-        </ul>
-      )}
-    </section>
   );
 }

@@ -27,10 +27,9 @@
 
 import { randomBytes } from 'node:crypto';
 import { sql } from './cliente';
+import { esUuid } from './uuid';
 import { NoEsAdministrador } from './errores';
 
-const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
-const esUuid = (x: string) => UUID.test(x);
 
 /** Una semana. Lo suficiente para que alguien lo vea el lunes, no tanto como para olvidarlo. */
 export const DIAS_DE_INVITACION = 7;

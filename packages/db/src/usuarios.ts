@@ -9,6 +9,7 @@
 */
 
 import { sql } from './cliente';
+import { esUuid } from './uuid';
 
 export interface Usuario {
   id: string;
@@ -124,9 +125,7 @@ export class TelefonoDeOtro extends Error {
 }
 
 export async function guardarTelefono(usuarioId: string, e164: string): Promise<boolean> {
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(usuarioId)) {
-    return false;
-  }
+  if (!esUuid(usuarioId)) return false;
 
   try {
     const filas = await sql()`
