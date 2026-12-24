@@ -1,9 +1,9 @@
 'use client';
 
-import { useOptimistic, useState, useTransition, type ReactNode } from 'react';
+import { useOptimistic, useState, useTransition } from 'react';
 import { escribirCantidad } from '@arquentina/core';
 import type { Material } from '@arquentina/db';
-import { APAGADO, BOTON, Error_, Vacio } from '@/components/ui';
+import { BOTON, Error_, FILTRO, Seccion, Vacio } from '@/components/ui';
 import { borrar, marcar } from './acciones';
 
 type Filtro = 'pendientes' | 'comprados';
@@ -75,62 +75,73 @@ export function Lista({
     return (
       <Vacio>
         Todavía no hay nada anotado para comprar.
-        {esAdmin && ' Cargá el primer material acá abajo.'}
+        {esAdmin && ' Cargá el primer material con el botón de arriba.'}
       </Vacio>
     );
   }
 
   return (
-    <section className="mt-6">
+    <section className="mt-4">
       {/*
         Por defecto se ven los pendientes: la pregunta que trae a alguien a esta
         pantalla es qué falta comprar, no qué se compró.
       */}
-      <div className="flex flex-wrap gap-2">
-        <Solapa activa={filtro === 'pendientes'} onClick={() => setFiltro('pendientes')}>
-          Por comprar <Cuenta>{pendientes.length}</Cuenta>
-        </Solapa>
-        <Solapa activa={filtro === 'comprados'} onClick={() => setFiltro('comprados')}>
-          Comprados <Cuenta>{comprados.length}</Cuenta>
-        </Solapa>
+      <div className="flex flex-wrap gap-1.5">
+        <button
+          type="button"
+          aria-pressed={filtro === 'pendientes'}
+          onClick={() => setFiltro('pendientes')}
+          className={FILTRO(filtro === 'pendientes')}
+        >
+          Por comprar <span className="tabular-nums opacity-55">{pendientes.length}</span>
+        </button>
+        <button
+          type="button"
+          aria-pressed={filtro === 'comprados'}
+          onClick={() => setFiltro('comprados')}
+          className={FILTRO(filtro === 'comprados')}
+        >
+          Comprados <span className="tabular-nums opacity-55">{comprados.length}</span>
+        </button>
       </div>
 
       {error && (
-        <div className="mt-4">
+        <div className="mt-3">
           <Error_>{error}</Error_>
         </div>
       )}
 
       {visibles.length === 0 ? (
-        <p className={`mt-6 text-sm ${APAGADO}`}>
-          {filtro === 'pendientes'
-            ? 'No queda nada por comprar.'
-            : 'Todavía no se compró nada.'}
-        </p>
+        <Vacio>
+          {filtro === 'pendientes' ? 'No queda nada por comprar.' : 'Todavía no se compró nada.'}
+        </Vacio>
       ) : (
-        <div className="mt-2">
-          {agrupar(visibles).map((grupo) => (
-            <div key={grupo.clave} className="mt-6">
-              <h3 className={`text-xs font-medium uppercase tracking-wide ${APAGADO}`}>
-                {grupo.rubro ?? 'Sin rubro'}
-              </h3>
-              <ul className="mt-1 divide-y divide-neutral-200 dark:divide-neutral-800">
-                {grupo.items.map((m) => (
-                  <Fila
-                    key={m.id}
-                    material={m}
-                    esAdmin={esAdmin}
-                    confirmando={porBorrar === m.id}
-                    onMarcar={() => cambiar({ tipo: 'marcar', id: m.id, comprado: !m.comprado })}
-                    onPreguntar={() => setPorBorrar(m.id)}
-                    onCancelar={() => setPorBorrar(null)}
-                    onBorrar={() => cambiar({ tipo: 'borrar', id: m.id })}
-                  />
-                ))}
-              </ul>
-            </div>
-          ))}
-        </div>
+        agrupar(visibles).map((grupo) => (
+          <Seccion
+            key={grupo.clave}
+            titulo={grupo.rubro ?? 'Sin rubro'}
+            accion={
+              <span className="shrink-0 text-[11px] tabular-nums text-apagado">
+                {grupo.items.length} {grupo.items.length === 1 ? 'ítem' : 'ítems'}
+              </span>
+            }
+          >
+            <ul className="space-y-1.5">
+              {grupo.items.map((m) => (
+                <Fila
+                  key={m.id}
+                  material={m}
+                  esAdmin={esAdmin}
+                  confirmando={porBorrar === m.id}
+                  onMarcar={() => cambiar({ tipo: 'marcar', id: m.id, comprado: !m.comprado })}
+                  onPreguntar={() => setPorBorrar(m.id)}
+                  onCancelar={() => setPorBorrar(null)}
+                  onBorrar={() => cambiar({ tipo: 'borrar', id: m.id })}
+                />
+              ))}
+            </ul>
+          </Seccion>
+        ))
       )}
     </section>
   );
@@ -157,35 +168,10 @@ function agrupar(materiales: Material[]): Grupo[] {
   return ordenados;
 }
 
-function Solapa({
-  activa,
-  onClick,
-  children,
-}: {
-  activa: boolean;
-  onClick: () => void;
-  children: ReactNode;
-}) {
-  return (
-    <button
-      type="button"
-      onClick={onClick}
-      aria-pressed={activa}
-      className={activa ? BOTON.principal : BOTON.secundario}
-    >
-      {children}
-    </button>
-  );
-}
-
-const Cuenta = ({ children }: { children: ReactNode }) => (
-  <span className="tabular-nums opacity-70">{children}</span>
-);
-
 /*
-  La fila entera es el botón, no un cuadradito de 20 px: esto se toca parado en
-  una obra, con el dedo, a veces con guantes. Los 44 px de alto los pone
-  `min-h-11`, igual que en el resto de la app.
+  La fila entera es el objetivo del dedo: esto se toca parado en un corralón,
+  a veces con guantes. Los 44 px de alto los pone `min-h-11`, igual que en
+  tareas, y la ✕ queda chica justamente para que no se toque sin querer.
 */
 function Fila({
   material,
@@ -206,10 +192,30 @@ function Fila({
 }) {
   const cantidad = cantidadEscrita(material);
 
+  const texto = (
+    <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
+      <span
+        className={`min-w-0 text-sm leading-snug ${
+          material.comprado ? 'text-apagado line-through' : 'text-tinta'
+        }`}
+      >
+        {material.descripcion}
+      </span>
+      {cantidad && (
+        <span className="shrink-0 text-xs font-semibold tabular-nums text-apagado">{cantidad}</span>
+      )}
+    </span>
+  );
+
   if (!esAdmin) {
     return (
-      <li className="flex min-h-11 items-center gap-3 py-2">
-        <Texto descripcion={material.descripcion} cantidad={cantidad} comprado={material.comprado} />
+      <li className="rounded-md border border-linea bg-papel">
+        <div className="flex min-h-11 items-center gap-3 px-3 py-2">
+          <span aria-hidden className="w-[17px] shrink-0 text-center text-xs text-oro">
+            {material.comprado ? '✓' : ''}
+          </span>
+          {texto}
+        </div>
       </li>
     );
   }
@@ -220,11 +226,12 @@ function Fila({
   */
   if (confirmando) {
     return (
-      <li className="flex flex-col gap-2 py-3 sm:flex-row sm:items-center sm:justify-between">
-        <p className="text-sm">
-          ¿Sacamos <span className="font-medium">{material.descripcion}</span> de la lista?
+      <li className="rounded-md border border-linea bg-papel px-3 py-2">
+        <p className="text-xs text-apagado">
+          ¿Sacamos <span className="font-semibold text-tinta">{material.descripcion}</span> de la
+          lista?
         </p>
-        <div className="flex gap-2">
+        <div className="mt-2 flex gap-2">
           <button type="button" onClick={onBorrar} className={BOTON.peligro}>
             Sacar
           </button>
@@ -237,65 +244,28 @@ function Fila({
   }
 
   return (
-    <li className="flex items-center gap-1">
-      <button
-        type="button"
-        onClick={onMarcar}
-        aria-pressed={material.comprado}
-        className="flex min-h-11 flex-1 items-center gap-3 py-2 text-left"
-      >
-        <Casilla marcada={material.comprado} />
-        <Texto descripcion={material.descripcion} cantidad={cantidad} comprado={material.comprado} />
-      </button>
-      <button
-        type="button"
-        onClick={onPreguntar}
-        aria-label={`Eliminar ${material.descripcion}`}
-        /* Rojo solo en el signo: un botón rojo entero, al lado del otro, se toca sin querer. */
-        className="flex min-h-11 w-11 shrink-0 items-center justify-center rounded-md text-lg text-red-700 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-950/40"
-      >
-        ×
-      </button>
+    <li className="rounded-md border border-linea bg-papel">
+      <div className="flex items-center gap-2 pr-1.5">
+        <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 py-2 pl-3">
+          <input
+            type="checkbox"
+            checked={material.comprado}
+            onChange={onMarcar}
+            aria-label={material.comprado ? 'Dar por no comprado' : 'Dar por comprado'}
+            className="size-[17px] shrink-0 accent-oro"
+          />
+          {texto}
+        </label>
+        <button
+          type="button"
+          onClick={onPreguntar}
+          aria-label={`Eliminar ${material.descripcion}`}
+          className={BOTON.icono}
+        >
+          <span aria-hidden className="text-[13px]">✕</span>
+        </button>
+      </div>
     </li>
-  );
-}
-
-function Casilla({ marcada }: { marcada: boolean }) {
-  return (
-    <span
-      aria-hidden
-      className={`flex size-6 shrink-0 items-center justify-center rounded border text-sm ${
-        marcada
-          ? 'border-neutral-900 bg-neutral-900 text-white dark:border-neutral-100 dark:bg-neutral-100 dark:text-neutral-900'
-          : 'border-neutral-400 dark:border-neutral-600'
-      }`}
-    >
-      {marcada ? '✓' : ''}
-    </span>
-  );
-}
-
-/*
-  La cantidad va al lado de la descripción y no debajo: "2,75 m³" son siete
-  caracteres, no un monto de siete cifras. La descripción es la que envuelve
-  cuando no entra, por eso lleva `min-w-0`.
-*/
-function Texto({
-  descripcion,
-  cantidad,
-  comprado,
-}: {
-  descripcion: string;
-  cantidad: string | null;
-  comprado: boolean;
-}) {
-  return (
-    <span className="flex min-w-0 flex-1 items-baseline justify-between gap-3">
-      <span className={`min-w-0 ${comprado ? `line-through ${APAGADO}` : ''}`}>{descripcion}</span>
-      {cantidad && (
-        <span className={`shrink-0 font-mono text-sm tabular-nums ${APAGADO}`}>{cantidad}</span>
-      )}
-    </span>
   );
 }
 

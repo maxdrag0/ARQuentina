@@ -2,7 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import type { Rubro } from '@arquentina/db';
-import { BOTON, CAMPO, ETIQUETA, Error_, APAGADO } from '@/components/ui';
+import { BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
 import { agregar, type Resultado } from './acciones';
 
 export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[] }) {
@@ -29,8 +29,9 @@ export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[]
 
   if (!abierto) {
     return (
-      <div className="mt-6">
+      <div className="mt-4">
         <button type="button" onClick={() => setAbierto(true)} className={BOTON.secundario}>
+          <span aria-hidden className="text-sm leading-none text-oro">+</span>
           Agregar una tarea
         </button>
       </div>
@@ -38,7 +39,7 @@ export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[]
   }
 
   return (
-    <form action={enviar} className="mt-6 space-y-4 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
+    <form action={enviar} className="mt-4 space-y-3 rounded-md border border-linea bg-papel p-3">
       <input type="hidden" name="obraId" value={obraId} />
 
       {estado.error && <Error_>{estado.error}</Error_>}
@@ -65,7 +66,7 @@ export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[]
 
       <div>
         <label htmlFor="rubroId" className={ETIQUETA}>
-          Rubro <span className={`font-normal ${APAGADO}`}>(opcional)</span>
+          Rubro <span className="font-normal text-apagado">(opcional)</span>
         </label>
         <select
           id="rubroId"
@@ -83,12 +84,7 @@ export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[]
         </select>
       </div>
 
-      {/*
-        Los botones se apilan en el celular y se ponen en fila recién cuando hay
-        lugar: uno al lado del otro a 375 px deja dos blancos de 44 px pegados,
-        que con guantes es un toque a la suerte.
-      */}
-      <div className="flex flex-col gap-2 sm:flex-row sm:items-center">
+      <div className="flex items-center gap-2 pt-0.5">
         <button type="submit" disabled={enviando} className={BOTON.principal}>
           {enviando ? 'Agregando…' : 'Agregar'}
         </button>

@@ -1,26 +1,99 @@
 @import "tailwindcss";
 
+/*
+  La paleta de los mockups originales, tal cual salió de los diseños.
+
+  Está acá y no repartida por las pantallas porque es la identidad de la app:
+  si cada pantalla elige su gris, en tres semanas hay cuatro grises que casi
+  coinciden y ninguno es el del diseño.
+
+  Los nombres son lo que la cosa ES, no de qué color es. `--color-tinta` sigue
+  sirviendo el día que la tinta deje de ser este azul casi negro; `--color-azul`
+  habría que renombrarlo en cuarenta archivos.
+*/
+
+@theme {
+  /* Superficies */
+  --color-fondo: #e9e9e4;        /* el fondo de la pantalla, un gris cálido */
+  --color-papel: #ffffff;        /* las tarjetas y las filas */
+  --color-papel-oro: #fbf6ea;    /* un aviso, una fila resaltada */
+
+  /* Tinta */
+  --color-tinta: #17252c;        /* el texto, la barra de arriba, el botón principal */
+  --color-claro: #f2f2ed;        /* el texto sobre la tinta */
+  --color-apagado: #5c6b70;      /* lo secundario: fechas, rótulos, quién cargó qué */
+  --color-apagado-claro: #a9b4b8;/* lo secundario SOBRE la tinta */
+
+  /* Líneas */
+  --color-linea: #d6d6ce;        /* el borde de una tarjeta */
+  --color-linea-suave: #e2e2da;  /* una división adentro de una tarjeta */
+
+  /*
+    El oro es el acento de la marca y marca el rubro, el foco y lo elegido.
+    Tres pesos porque el mismo oro no sirve para un texto chico y para un
+    fondo: el vivo sobre blanco no llega a contraste de lectura, el oscuro sí.
+  */
+  --color-oro: #946108;          /* texto y foco */
+  --color-oro-vivo: #d79a24;     /* íconos y detalles sobre tinta */
+  --color-oro-suave: #f0d9a8;    /* el fondo de lo que está elegido */
+
+  --color-ladrillo: #8e2f1c;     /* lo que resta: egresos, saldo en negativo, eliminar */
+  --color-verde: #15605c;        /* lo que suma: ingresos */
+
+  --font-sans: var(--font-archivo), system-ui, sans-serif;
+
+  /*
+    Las esquinas de los mockups son de 3 px: casi rectas. Es deliberado —la app
+    es una planilla de obra, no una tarjeta de fidelidad— y se fija acá, en la
+    escala, para que `rounded-md` ya salga bien en todas las pantallas sin
+    tener que acordarse en cada una.
+  */
+  --radius-xs: 2px;
+  --radius-sm: 2px;
+  --radius-md: 3px;
+  --radius-lg: 3px;
+  --radius-xl: 4px;
+  --radius-2xl: 4px;
+}
+
+/*
+  El modo oscuro queda apagado a propósito hasta que se decida con los diseños
+  a la vista.
+
+  Esto no borra los `dark:` que ya están escritos: los ata a una clase `.oscuro`
+  que hoy no se pone en ningún lado. Antes, `dark:` se enganchaba al modo
+  oscuro del sistema, así que a quien tenía el celular en oscuro la app le
+  llegaba con otros colores que nadie había diseñado —que es exactamente lo que
+  se veía en la prueba—. El día que se haga el modo oscuro de verdad, alcanza
+  con poner la clase.
+*/
+@custom-variant dark (&:where(.oscuro, .oscuro *));
+
 :root {
-  --background: #ffffff;
-  --foreground: #171717;
-}
-
-@theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
-  --font-sans: var(--font-geist-sans);
-  --font-mono: var(--font-geist-mono);
-}
-
-@media (prefers-color-scheme: dark) {
-  :root {
-    --background: #0a0a0a;
-    --foreground: #ededed;
-  }
+  /* Para que el navegador no pinte en oscuro los campos, el calendario ni las barras. */
+  color-scheme: light;
 }
 
 body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: Arial, Helvetica, sans-serif;
+  background: var(--color-fondo);
+  color: var(--color-tinta);
+}
+
+/*
+  Archivo tiene eje de ancho además del de peso, y los mockups lo usan: los
+  títulos van un punto más anchos y los montos más todavía. Es lo que les da
+  el aire de plano de obra en vez de página web.
+*/
+.ancho-titulo { font-variation-settings: 'wdth' 108; letter-spacing: -0.4px; }
+.ancho-plata { font-variation-settings: 'wdth' 114; letter-spacing: -0.5px; }
+.ancho-rotulo { font-variation-settings: 'wdth' 90; }
+
+/*
+  El foco se ve en oro y se ve siempre. Quien anda con el teclado tiene que
+  saber dónde está parado, y el anillo del navegador sobre este fondo casi no
+  se distingue.
+*/
+:where(a, button, input, select, textarea, [tabindex]):focus-visible {
+  outline: 2px solid var(--color-oro);
+  outline-offset: 2px;
 }

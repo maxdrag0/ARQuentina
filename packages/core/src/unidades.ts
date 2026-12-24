@@ -188,3 +188,73 @@ export function escribirCantidad(cantidad: number, unidadEscrita?: string | null
   }
   return `${numero} ${unidad.abreviatura}`;
 }
+
+/*
+  ── Leer lo que alguien escribió ─────────────────────────────────────────
+
+  Vivía repetido en dos lados: el formulario de materiales, que avisa mientras
+  se escribe, y la acción del servidor, que guarda. Dos copias de la misma
+  lectura es una bomba de tiempo —se toca una, se olvida la otra, y la app
+  valida un número distinto del que guarda—, y encima el bot de WhatsApp va a
+  necesitar exactamente esto cuando llegue.
+
+  Vive acá una vez. La pantalla muestra el resultado antes de guardar, así que
+  cómo se leyó nunca es una sorpresa.
+*/
+
+/** El tope de la columna numeric(12,3): nueve dígitos enteros y tres decimales. */
+export const TOPE_CANTIDAD = 999_999_999;
+
+/*
+  Como se escribe en castellano: el punto separa los miles y la coma los
+  decimales. Por eso "2.75" es doscientos setenta y cinco, no dos con setenta y
+  cinco. Es la misma lectura que hace `decimalesDe`, y tiene que serlo: si una
+  leyera distinto de la otra, se validaría un número y se guardaría otro.
+*/
+export function leerCantidad(crudo: string): number | null {
+  const limpio = crudo.trim();
+  if (!limpio) return null;
+  if (!/^[\d.,]+$/.test(limpio)) return null;
+  const numero = Number(limpio.replace(/\./g, '').replace(',', '.'));
+  return Number.isFinite(numero) ? numero : null;
+}
+
+export interface CantidadLeida {
+  ok: boolean;
+  /** Qué decirle a quien escribe: cómo quedó, o por qué no sirve. */
+  texto: string;
+  /** El número, solo cuando sirve. Listo para `toFixed` y para la base. */
+  numero: number | null;
+}
+
+/**
+ * Lee una cantidad escrita a mano y dice si entra en la unidad.
+ *
+ * Devuelve null si no se escribió nada: la cantidad es opcional y un campo
+ * vacío no es un error.
+ */
+export function revisarCantidadEscrita(
+  crudo: string,
+  unidadEscrita?: string | null,
+): CantidadLeida | null {
+  const limpio = crudo.trim();
+  if (!limpio) return null;
+
+  const numero = leerCantidad(limpio);
+  if (numero === null) {
+    return { ok: false, texto: `"${limpio}" no es una cantidad.`, numero: null };
+  }
+
+  /*
+    El tope se revisa antes que la unidad: mil millones de bolsas sin esto
+    explota en Postgres con un error de columna, que no le dice nada a nadie.
+  */
+  if (numero > TOPE_CANTIDAD) {
+    return { ok: false, texto: 'Esa cantidad es demasiado grande. Revisala.', numero: null };
+  }
+
+  const vale = validarCantidad(numero, unidadEscrita);
+  if (!vale.ok) return { ok: false, texto: vale.mensaje, numero: null };
+
+  return { ok: true, texto: `Queda ${escribirCantidad(numero, unidadEscrita)}.`, numero };
+}

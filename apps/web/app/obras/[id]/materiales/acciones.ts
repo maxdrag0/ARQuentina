@@ -4,7 +4,7 @@ import { revalidatePath } from 'next/cache';
 import {
   DECIMALES_MAXIMOS_CANTIDAD,
   buscarUnidad,
-  validarCantidad,
+  revisarCantidadEscrita,
 } from '@arquentina/core';
 import {
   NoEsAdministrador,
@@ -128,24 +128,17 @@ export async function agregar(
 
   let cantidad: string | null = null;
   if (valores.cantidad) {
-    const numero = aCantidad(valores.cantidad);
-    if (numero === null) return malo(`"${valores.cantidad}" no es una cantidad.`);
-
     /*
-      La columna es numeric(12,3). Sin este tope, pedir mil millones de bolsas
-      explota en la base con un error de Postgres en vez de decir qué pasó.
+      La misma lectura que el formulario muestra mientras se escribe, y la que
+      va a usar el bot de WhatsApp: vive una sola vez, en core. Decide con que
+      separador se lee ("2.75" son doscientos setenta y cinco), si la cantidad
+      entra en la unidad --2,5 m3 de hormigon si, 1,5 bolsas de cemento no-- y
+      que no pase el tope de numeric(12,3), que sin control explota en Postgres
+      con un error que no le dice nada a nadie.
     */
-    if (numero > TOPE) return malo('Esa cantidad es demasiado grande. Revisala.');
-
-    /*
-      Cuántos decimales tienen sentido lo decide la unidad, no la pantalla:
-      2,5 m³ de hormigón es una compra normal y 1,5 bolsas de cemento no existe.
-      La misma regla corre en core, en el trigger de la base y en el bot.
-    */
-    const vale = validarCantidad(numero, unidad);
-    if (!vale.ok) return malo(vale.mensaje);
-
-    cantidad = numero.toFixed(DECIMALES_MAXIMOS_CANTIDAD);
+    const leido = revisarCantidadEscrita(valores.cantidad, unidad);
+    if (leido && !leido.ok) return malo(leido.texto);
+    if (leido?.numero != null) cantidad = leido.numero.toFixed(DECIMALES_MAXIMOS_CANTIDAD);
   }
 
   // Una unidad sin cantidad no dice nada y deja la fila con un dato colgado.
@@ -174,22 +167,5 @@ export async function agregar(
   return { intento };
 }
 
-/** El tope de numeric(12,3): nueve dígitos enteros y tres decimales. */
-const TOPE = 999_999_999;
-
 const texto = (datos: FormData, campo: string) => String(datos.get(campo) ?? '').trim();
 
-/*
-  Como se escribe acá: el punto separa los miles y la coma los decimales.
-
-  Tiene que leer igual que `decimalesDe` de core, porque es core el que después
-  decide si la cantidad entra en la unidad. Si acá leyéramos "2.75" como 2,75 y
-  allá como 275, la validación estaría mirando un número distinto del que se
-  guarda. El formulario muestra en pantalla cómo quedó, así que la lectura no
-  es una sorpresa.
-*/
-function aCantidad(crudo: string): number | null {
-  if (!/^[\d.,]+$/.test(crudo)) return null;
-  const numero = Number(crudo.replace(/\./g, '').replace(',', '.'));
-  return Number.isFinite(numero) ? numero : null;
-}

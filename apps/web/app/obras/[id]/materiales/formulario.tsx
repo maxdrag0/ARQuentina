@@ -1,18 +1,36 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { UNIDADES, escribirCantidad, validarCantidad } from '@arquentina/core';
+import { UNIDADES, revisarCantidadEscrita } from '@arquentina/core';
 import type { Rubro } from '@arquentina/db';
-import { APAGADO, BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
+import { BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
 import { agregar, type EstadoDelFormulario } from './acciones';
 
 export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[] }) {
   const [estado, enviar, enviando] = useActionState<EstadoDelFormulario, FormData>(agregar, {});
 
+  /*
+    Arranca cerrado, igual que en tareas. La lista es a lo que se vino: un
+    formulario de cuatro campos siempre abierto empuja los materiales abajo del
+    pliegue justo cuando alguien está parado en el corralón buscando qué falta.
+  */
+  const [abierto, setAbierto] = useState(false);
+
+  if (!abierto) {
+    return (
+      <div className="mt-4">
+        <button type="button" onClick={() => setAbierto(true)} className={BOTON.secundario}>
+          <span aria-hidden className="text-sm leading-none text-oro">+</span>
+          Agregar un material
+        </button>
+      </div>
+    );
+  }
+
   return (
-    <>
+    <div className="mt-4 rounded-md border border-linea bg-papel p-3">
       {estado.error && (
-        <div className="mt-4">
+        <div className="mb-3">
           <Error_>{estado.error}</Error_>
         </div>
       )}
@@ -30,15 +48,14 @@ export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[]
         previos={estado.valores}
         enviar={enviar}
         enviando={enviando}
+        cerrar={() => setAbierto(false)}
         /*
-          El cursor vuelve al primer campo recién a partir del segundo montaje.
-          Una lista se carga de a diez seguidos, pero el formulario está al
-          final de la pantalla: pedir el foco al abrirla saltearía la lista, que
-          es a lo que la mayoría viene.
+          El cursor vuelve al primer campo recién a partir del segundo montaje:
+          en el primero ya lo pidió el botón que abrió el formulario.
         */
         foco={(estado.intento ?? 0) > 0}
       />
-    </>
+    </div>
   );
 }
 
@@ -48,6 +65,7 @@ function Campos({
   previos,
   enviar,
   enviando,
+  cerrar,
   foco,
 }: {
   obraId: string;
@@ -55,15 +73,22 @@ function Campos({
   previos: EstadoDelFormulario['valores'];
   enviar: (datos: FormData) => void;
   enviando: boolean;
+  cerrar: () => void;
   foco: boolean;
 }) {
   const [cantidad, setCantidad] = useState(previos?.cantidad ?? '');
   const [unidad, setUnidad] = useState(previos?.unidad ?? '');
 
-  const aviso = leerCantidad(cantidad, unidad);
+  /*
+    La misma lectura que hace el servidor, traída de core: una sola copia para
+    la pantalla, la acción y el bot. El punto separa los miles acá, así que
+    quien escribe "2.75" tiene que ver "275" ahora y no descubrirlo cuando
+    llegue el camión.
+  */
+  const aviso = revisarCantidadEscrita(cantidad, unidad || null);
 
   return (
-    <form action={enviar} className="mt-4 space-y-4">
+    <form action={enviar} className="space-y-3">
       <input type="hidden" name="obraId" value={obraId} />
 
       <div>
@@ -87,10 +112,10 @@ function Campos({
         celular: son una sola cosa. La cantidad es angosta porque nunca pasa de
         unos pocos dígitos, y la unidad se queda con lo que sobra.
       */}
-      <div className="grid grid-cols-[minmax(0,6.5rem)_1fr] gap-3 sm:grid-cols-2 sm:gap-4">
+      <div className="grid grid-cols-[minmax(0,5.5rem)_1fr] gap-2 sm:grid-cols-2 sm:gap-3">
         <div>
           <label htmlFor="cantidad" className={ETIQUETA}>
-            Cuánto <span className={`font-normal ${APAGADO}`}>(opcional)</span>
+            Cuánto <span className="font-normal text-apagado">(opcional)</span>
           </label>
           <input
             id="cantidad"
@@ -105,7 +130,7 @@ function Campos({
         </div>
         <div>
           <label htmlFor="unidad" className={ETIQUETA}>
-            En qué <span className={`font-normal ${APAGADO}`}>(opcional)</span>
+            En qué <span className="font-normal text-apagado">(opcional)</span>
           </label>
           <select
             id="unidad"
@@ -137,16 +162,12 @@ function Campos({
         </div>
       </div>
 
-      {/*
-        Lo que se entendió, antes de guardar. El punto separa los miles acá, así
-        que quien escribe "2.75" tiene que ver "275" ahora y no descubrirlo
-        cuando llegue el camión. El servidor valida lo mismo de nuevo.
-      */}
+      {/* Lo que se entendió, antes de guardar. El servidor valida lo mismo de nuevo. */}
       {aviso && (
         <p
           id="aviso-cantidad"
           aria-live="polite"
-          className={`text-sm ${aviso.ok ? APAGADO : 'text-red-700 dark:text-red-400'}`}
+          className={`text-xs ${aviso.ok ? 'text-apagado' : 'text-ladrillo'}`}
         >
           {aviso.texto}
         </p>
@@ -154,14 +175,9 @@ function Campos({
 
       <div>
         <label htmlFor="rubroId" className={ETIQUETA}>
-          Rubro <span className={`font-normal ${APAGADO}`}>(opcional)</span>
+          Rubro <span className="font-normal text-apagado">(opcional)</span>
         </label>
-        <select
-          id="rubroId"
-          name="rubroId"
-          defaultValue={previos?.rubroId ?? ''}
-          className={CAMPO}
-        >
+        <select id="rubroId" name="rubroId" defaultValue={previos?.rubroId ?? ''} className={CAMPO}>
           <option value="">Sin rubro</option>
           {rubros.map((r) => (
             <option key={r.id} value={r.id}>
@@ -171,32 +187,14 @@ function Campos({
         </select>
       </div>
 
-      <button type="submit" disabled={enviando} className={BOTON.principal}>
-        {enviando ? 'Agregando…' : 'Agregar a la lista'}
-      </button>
+      <div className="flex items-center gap-2 pt-0.5">
+        <button type="submit" disabled={enviando} className={BOTON.principal}>
+          {enviando ? 'Agregando…' : 'Agregar a la lista'}
+        </button>
+        <button type="button" onClick={cerrar} className={BOTON.secundario}>
+          Listo
+        </button>
+      </div>
     </form>
   );
-}
-
-/*
-  La misma lectura que hace el servidor, repetida acá porque un archivo
-  'use server' solo puede exportar funciones async y esto tiene que correr
-  mientras se escribe. Si alguna vez se tocan, se tocan las dos.
-*/
-function leerCantidad(crudo: string, unidad: string): { ok: boolean; texto: string } | null {
-  const limpio = crudo.trim();
-  if (!limpio) return null;
-
-  if (!/^[\d.,]+$/.test(limpio)) return { ok: false, texto: `"${limpio}" no es una cantidad.` };
-
-  const numero = Number(limpio.replace(/\./g, '').replace(',', '.'));
-  if (!Number.isFinite(numero)) return { ok: false, texto: `"${limpio}" no es una cantidad.` };
-  if (numero > 999_999_999) {
-    return { ok: false, texto: 'Esa cantidad es demasiado grande. Revisala.' };
-  }
-
-  const vale = validarCantidad(numero, unidad || null);
-  if (!vale.ok) return { ok: false, texto: vale.mensaje };
-
-  return { ok: true, texto: `Queda ${escribirCantidad(numero, unidad || null)}.` };
 }

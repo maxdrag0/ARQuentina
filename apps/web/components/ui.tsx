@@ -6,8 +6,10 @@
   botón y la app termina con cuatro grises que casi coinciden. Acá están los
   estilos una vez.
 
-  No es un sistema de diseño. Es el mínimo para que las pantallas se parezcan
-  entre sí, y chico a propósito para que se lea de una sentada.
+  Las medidas salen de los mockups originales, no de lo que viene por defecto:
+  rótulos de 10 y 11 px, textos de 13 y 14, esquinas de 3 px, botones de 36 px
+  de alto. La app es una planilla de obra y tiene que leerse como tal: densa,
+  chica, sin aire de sobra. Los colores viven en `globals.css`.
 
   Todo es mobile first: los estilos base son los del celular y `sm:` agrega
   cuando hay lugar.
@@ -17,42 +19,129 @@ import Link from 'next/link';
 import type { ComponentProps, ReactNode } from 'react';
 
 /*
-  44 px de alto mínimo en el celular. Es la medida que recomienda Apple para
-  algo que se toca con el dedo, y acá importa de verdad: esto se usa parado en
-  una obra, con guantes, con el sol de frente.
+  36 px de alto.
+
+  La recomendación de Apple son 44 y la primera versión los usaba, pero en la
+  pantalla llena se veían enormes: tres filtros de 44 px arriba de una lista de
+  filas de 48 ocupaban media pantalla para no decir nada. Los 44 se conservan
+  donde el dedo de verdad importa —la fila entera de una tarea, el botón
+  grande, los campos del formulario—; lo secundario baja a 36, que sigue siendo
+  cómodo porque alrededor hay separación.
 */
 const BOTON_BASE =
-  'inline-flex items-center justify-center gap-2 rounded-md px-4 min-h-11 ' +
-  'text-base font-medium transition-colors disabled:opacity-50 ' +
-  'disabled:cursor-not-allowed sm:min-h-9 sm:text-sm';
+  'inline-flex items-center justify-center gap-2 rounded-md px-3.5 min-h-9 ' +
+  'text-[13px] font-semibold transition-colors disabled:opacity-50 ' +
+  'disabled:cursor-not-allowed';
 
 export const BOTON = {
-  principal:
-    `${BOTON_BASE} bg-neutral-900 text-white hover:bg-neutral-800 ` +
-    'dark:bg-neutral-100 dark:text-neutral-900 dark:hover:bg-neutral-200',
-  secundario:
-    `${BOTON_BASE} border border-neutral-300 hover:bg-neutral-100 ` +
-    'dark:border-neutral-700 dark:hover:bg-neutral-800',
+  principal: `${BOTON_BASE} bg-tinta text-claro hover:bg-tinta/90`,
+  secundario: `${BOTON_BASE} bg-papel border border-linea text-apagado hover:border-apagado/40 hover:text-tinta`,
   /* Para eliminar. Rojo solo en el texto: un botón rojo entero se toca sin querer. */
-  peligro:
-    `${BOTON_BASE} border border-neutral-300 text-red-700 hover:bg-red-50 ` +
-    'dark:border-neutral-700 dark:text-red-400 dark:hover:bg-red-950/40',
+  peligro: `${BOTON_BASE} bg-papel border border-linea text-ladrillo hover:bg-ladrillo/5`,
+  /*
+    El botón de abajo de todo, el que se toca parado en la obra: ancho entero y
+    44 px. Es la única acción de la pantalla que vale el tamaño.
+  */
+  grande:
+    'flex w-full items-center justify-center gap-2 rounded-md bg-tinta px-4 min-h-11 ' +
+    'text-[15px] font-semibold text-claro transition-colors hover:bg-tinta/90 ' +
+    'disabled:opacity-50 disabled:cursor-not-allowed',
+  /* Un cuadradito para un ícono solo: la ✕ de eliminar, por ejemplo. */
+  icono:
+    'inline-flex size-8 shrink-0 items-center justify-center rounded-md ' +
+    'text-apagado transition-colors hover:bg-tinta/5 hover:text-ladrillo',
 };
 
 /*
+  Los filtros de una lista. Pastillas chicas, no botones: son para mirar, no
+  la acción de la pantalla, y en los mockups pesan la mitad que todo lo demás.
+  El elegido se pinta de oro suave, que se ve de reojo sin gritar.
+*/
+export function FILTRO(activo: boolean) {
+  return (
+    'rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ' +
+    (activo
+      ? 'border-oro bg-oro-suave text-tinta'
+      : 'border-linea bg-transparent text-apagado hover:border-apagado/40')
+  );
+}
+
+/*
   16 px en el celular, y no es gusto: con menos de 16, iOS hace zoom solo al
-  tocar el campo y la pantalla queda corrida. `sm:text-sm` lo achica recién en
-  la compu, donde no pasa.
+  tocar el campo y la pantalla queda corrida. `sm:text-[13px]` lo achica recién
+  en la compu, donde no pasa.
 */
 export const CAMPO =
-  'mt-1.5 w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2.5 ' +
-  'text-base outline-none focus:border-neutral-900 sm:py-2 sm:text-sm ' +
-  'dark:border-neutral-700 dark:focus:border-neutral-300';
+  'mt-1 w-full rounded-md border border-linea bg-papel px-3 py-2.5 text-base ' +
+  'text-tinta outline-none transition-colors placeholder:text-apagado-claro ' +
+  'focus:border-oro sm:py-2 sm:text-[13px]';
 
-export const ETIQUETA = 'block text-sm font-medium';
+export const ETIQUETA = 'block text-xs font-semibold text-apagado';
 
-export const APAGADO = 'text-neutral-500 dark:text-neutral-400';
+export const APAGADO = 'text-apagado';
 
+/* Un rótulo: "ARS", "Pendientes", lo que nombra un número sin ser el número. */
+export const ROTULO = 'ancho-rotulo text-[10px] font-semibold uppercase tracking-wide text-apagado';
+
+/*
+  La barra de arriba. Tinta llena, como en los mockups: le da piso a la app y
+  separa lo que es navegación de lo que es la obra.
+*/
+export function Barra({
+  titulo,
+  bajada,
+  volverA,
+  volverTexto,
+  accion,
+}: {
+  titulo: string;
+  bajada?: string;
+  volverA?: ComponentProps<typeof Link>['href'];
+  volverTexto?: string;
+  accion?: ReactNode;
+}) {
+  return (
+    <header className="sticky top-0 z-10 bg-tinta text-claro">
+      <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3 sm:px-6">
+        {volverA && (
+          <Link
+            href={volverA}
+            aria-label={volverTexto ?? 'Volver'}
+            className="-ml-1 flex size-8 shrink-0 items-center justify-center rounded-md text-claro transition-colors hover:bg-claro/10"
+          >
+            <span aria-hidden className="text-lg leading-none">‹</span>
+          </Link>
+        )}
+        <div className="min-w-0 flex-1">
+          <p className="ancho-titulo truncate text-[15px] font-semibold">{titulo}</p>
+          {bajada && <p className="truncate text-[11px] text-apagado-claro">{bajada}</p>}
+        </div>
+        {accion && <div className="flex shrink-0 items-center gap-2">{accion}</div>}
+      </div>
+    </header>
+  );
+}
+
+/* El cuerpo de una pantalla: el ancho y los márgenes, una sola vez. */
+export function Pantalla({ children }: { children: ReactNode }) {
+  return (
+    <main className="mx-auto w-full max-w-3xl flex-1 px-4 pb-16 pt-5 sm:px-6 sm:pt-6">
+      {children}
+    </main>
+  );
+}
+
+/* Una tarjeta de papel sobre el fondo. */
+export function Tarjeta({ children, className = '' }: { children: ReactNode; className?: string }) {
+  return (
+    <div className={`rounded-md border border-linea bg-papel ${className}`}>{children}</div>
+  );
+}
+
+/*
+  El encabezado de un rubro dentro de una lista. Oro, chico y ancho angosto,
+  como en los diseños: nombra el gremio sin competir con las tareas.
+*/
 export function Seccion({
   titulo,
   children,
@@ -63,9 +152,9 @@ export function Seccion({
   accion?: ReactNode;
 }) {
   return (
-    <section className="mt-8">
-      <div className="flex flex-wrap items-baseline justify-between gap-3">
-        <h2 className="font-medium">{titulo}</h2>
+    <section className="mt-5 first:mt-4">
+      <div className="flex items-baseline justify-between gap-3 px-0.5 pb-1.5">
+        <h2 className="ancho-rotulo text-xs font-bold text-oro">{titulo}</h2>
         {accion}
       </div>
       {children}
@@ -81,9 +170,9 @@ export function Seccion({
 */
 export function Vacio({ children, accion }: { children: ReactNode; accion?: ReactNode }) {
   return (
-    <div className="mt-4 rounded-lg border border-dashed border-neutral-300 px-4 py-8 text-center dark:border-neutral-700">
-      <p className={`text-sm ${APAGADO}`}>{children}</p>
-      {accion && <div className="mt-4">{accion}</div>}
+    <div className="mt-4 rounded-md border border-dashed border-linea px-4 py-8 text-center">
+      <p className="text-[13px] text-apagado">{children}</p>
+      {accion && <div className="mt-4 flex justify-center">{accion}</div>}
     </div>
   );
 }
@@ -91,7 +180,7 @@ export function Vacio({ children, accion }: { children: ReactNode; accion?: Reac
 /* Un aviso, no un error: algo que mirar antes de confirmar. */
 export function Aviso({ children }: { children: ReactNode }) {
   return (
-    <p className="rounded-md bg-amber-50 px-3 py-2 text-sm text-amber-900 dark:bg-amber-950/40 dark:text-amber-200">
+    <p className="rounded-md border border-oro-suave bg-papel-oro px-3 py-2 text-[13px] leading-snug text-oro">
       {children}
     </p>
   );
@@ -99,7 +188,10 @@ export function Aviso({ children }: { children: ReactNode }) {
 
 export function Error_({ children }: { children: ReactNode }) {
   return (
-    <p role="alert" className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-800 dark:bg-red-950/40 dark:text-red-300">
+    <p
+      role="alert"
+      className="rounded-md border border-ladrillo/25 bg-ladrillo/5 px-3 py-2 text-[13px] leading-snug text-ladrillo"
+    >
       {children}
     </p>
   );
@@ -107,7 +199,7 @@ export function Error_({ children }: { children: ReactNode }) {
 
 export function Volver({ href, children }: { href: ComponentProps<typeof Link>['href']; children: ReactNode }) {
   return (
-    <Link href={href} className={`text-sm hover:underline ${APAGADO}`}>
+    <Link href={href} className="text-xs font-semibold text-apagado hover:text-tinta">
       ← {children}
     </Link>
   );
@@ -117,6 +209,9 @@ export function Volver({ href, children }: { href: ComponentProps<typeof Link>['
   Las pestañas de una obra. Van en todas sus pantallas para que se pueda saltar
   entre plata, tareas y materiales sin volver atrás: en el celular, "volver" es
   un paso que se siente.
+
+  Control segmentado y no subrayados, como en los mockups: las tres opciones se
+  ven juntas y se entiende que son el mismo grupo.
 */
 export function Pestanias({ obraId, activa }: { obraId: string; activa: 'obra' | 'tareas' | 'materiales' }) {
   const solapas = [
@@ -126,17 +221,17 @@ export function Pestanias({ obraId, activa }: { obraId: string; activa: 'obra' |
   ] as const;
 
   return (
-    <nav className="mt-4 flex gap-1 border-b border-neutral-200 dark:border-neutral-800">
+    <nav className="flex gap-1.5">
       {solapas.map((s) => (
         <Link
           key={s.id}
           href={s.href}
           aria-current={s.id === activa ? 'page' : undefined}
           className={
-            'min-h-11 px-3 pt-2 text-sm font-medium sm:min-h-0 sm:pb-2 ' +
+            'flex-1 rounded-md border py-2 text-center text-[13px] font-semibold transition-colors ' +
             (s.id === activa
-              ? 'border-b-2 border-neutral-900 dark:border-neutral-100'
-              : `border-b-2 border-transparent ${APAGADO} hover:text-neutral-900 dark:hover:text-neutral-100`)
+              ? 'border-tinta bg-tinta text-claro'
+              : 'border-linea bg-papel text-apagado hover:text-tinta')
           }
         >
           {s.nombre}

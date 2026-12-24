@@ -6,6 +6,7 @@ import {
   avance,
   cerrarTarea,
   estaHecha,
+  nombreDelTipo,
   porRubro,
   reabrirTarea,
   separarMateriales,
@@ -312,5 +313,16 @@ describe('el avance de la obra', () => {
 
   it('todo hecho es 100', () => {
     expect(avance([tarea({ descripcion: 'a', hechaEn: '2026-12-01T00:00:00Z', hechaPor: 'u1' })]).porcentaje).toBe(100);
+  });
+});
+
+describe('nombreDelTipo', () => {
+  it('escribe el tipo como se lee en pantalla', () => {
+    expect(nombreDelTipo('refaccion')).toBe('Refacción');
+    expect(nombreDelTipo('obra_nueva')).toBe('Obra nueva');
+  });
+
+  it('devuelve tal cual lo que no conoce, en vez de romper la pantalla', () => {
+    expect(nombreDelTipo('galpon')).toBe('galpon');
   });
 });

@@ -1,18 +1,22 @@
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { materialesDe, obraPara, rubrosPara } from '@arquentina/db';
-import { APAGADO, Pestanias, Seccion, Volver } from '@/components/ui';
+import { Barra, Pantalla, Pestanias } from '@/components/ui';
 import { usuarioActual } from '@/lib/sesion';
 import { Formulario } from './formulario';
 import { Lista } from './lista';
 
 export default function Materiales({ params }: PageProps<'/obras/[id]/materiales'>) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
-        <Contenido params={params} />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <Pantalla>
+          <p className="text-[13px] text-apagado">Cargando…</p>
+        </Pantalla>
+      }
+    >
+      <Contenido params={params} />
+    </Suspense>
   );
 }
 
@@ -33,27 +37,39 @@ async function Contenido({
   const obra = await obraPara(id, usuario.id);
   if (!obra) notFound();
 
-  // Un solo viaje a la base para pintar la pantalla entera.
-  const [materiales, rubros] = await Promise.all([materialesDe(obra.id), rubrosPara(obra.id)]);
+  /*
+    Los rubros los pide solo un administrador: son para el selector del
+    formulario, y quien solo mira no lo ve. Un viaje a la base menos en una
+    pantalla que se abre parado en el corralón.
+  */
+  const [materiales, rubros] = await Promise.all([
+    materialesDe(obra.id),
+    obra.esAdmin ? rubrosPara(obra.id) : Promise.resolve([]),
+  ]);
 
   return (
     <>
-      <Volver href="/">Mis obras</Volver>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight">{obra.nombre}</h1>
-      <Pestanias obraId={obra.id} activa="materiales" />
+      <Barra
+        titulo={obra.nombre}
+        bajada={`${obra.direccion}, ${obra.ciudad}`}
+        volverA="/"
+        volverTexto="Mis obras"
+      />
 
-      <Lista obraId={obra.id} materiales={materiales} esAdmin={obra.esAdmin} />
+      <Pantalla>
+        <Pestanias obraId={obra.id} activa="materiales" />
 
-      {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
-      {obra.esAdmin ? (
-        <Seccion titulo="Agregar un material">
+        {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
+        {obra.esAdmin ? (
           <Formulario obraId={obra.id} rubros={rubros} />
-        </Seccion>
-      ) : (
-        <p className={`mt-10 text-sm ${APAGADO}`}>
-          La lista la arma quien administra la obra. Vos la ves entera.
-        </p>
-      )}
+        ) : (
+          <p className="mt-4 text-xs text-apagado">
+            La lista la arma quien administra la obra. Vos la ves entera.
+          </p>
+        )}
+
+        <Lista obraId={obra.id} materiales={materiales} esAdmin={obra.esAdmin} />
+      </Pantalla>
     </>
   );
 }

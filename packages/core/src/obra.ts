@@ -267,3 +267,20 @@ export function avance(tareas: readonly Tarea[]): { hechas: number; total: numbe
   sola vez y los dos lados leen de la misma lista.
 */
 export type OrigenDato = 'manual' | 'texto' | 'audio' | 'whatsapp' | 'foto';
+
+/*
+  Cómo se llama cada tipo de obra en pantalla.
+
+  Estaba escondido adentro de una sola pantalla. Ahora lo necesitan la lista de
+  obras y el detalle, y mañana el mensaje de WhatsApp —"Casa Aguirre
+  (Refacción)"—, así que vive donde puedan verlo los tres. Un tipo que no
+  conocemos se devuelve tal cual en vez de romper: es una fila vieja de la
+  base, no un error de quien mira.
+*/
+const NOMBRES_DE_TIPO: Record<string, string> = {
+  refaccion: 'Refacción',
+  obra_nueva: 'Obra nueva',
+  edificio: 'Edificio',
+};
+
+export const nombreDelTipo = (tipo: string): string => NOMBRES_DE_TIPO[tipo] ?? tipo;

@@ -2,73 +2,97 @@ import { Suspense } from 'react';
 import Link from 'next/link';
 import { SignInButton, SignUpButton, UserButton } from '@clerk/nextjs';
 import { obrasDe, type ObraEnLista } from '@arquentina/db';
-import { formatear } from '@arquentina/core';
+import { formatear, nombreDelTipo } from '@arquentina/core';
+import { BOTON, Pantalla, ROTULO, Vacio } from '@/components/ui';
 import { usuarioActual } from '@/lib/sesion';
 
 export default function Home() {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <Suspense fallback={<Cargando />}>
-        <Contenido />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <Pantalla>
+          <p className="text-[13px] text-apagado">Cargando…</p>
+        </Pantalla>
+      }
+    >
+      <Contenido />
+    </Suspense>
   );
-}
-
-function Cargando() {
-  return <p className="text-sm text-neutral-500">Cargando…</p>;
 }
 
 async function Contenido() {
   const usuario = await usuarioActual();
 
-  if (!usuario) {
-    return (
-      <div className="py-16">
-        <h1 className="text-3xl font-semibold tracking-tight">ARQuentina</h1>
-        <p className="mt-3 max-w-md text-neutral-600 dark:text-neutral-400">
-          Seguimiento de obra, claro para todos los que trabajan en ella.
-        </p>
-        <div className="mt-8 flex gap-3">
-          <SignUpButton>
-            <button className="rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900">
-              Crear una cuenta
-            </button>
-          </SignUpButton>
-          <SignInButton>
-            <button className="rounded-md border border-neutral-300 px-4 py-2 text-sm font-medium dark:border-neutral-700">
-              Entrar
-            </button>
-          </SignInButton>
-        </div>
-      </div>
-    );
-  }
+  if (!usuario) return <Entrada />;
 
   const obras = await obrasDe(usuario.id);
 
   return (
     <>
-      <header className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Mis obras</h1>
-          <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
-            Hola, {usuario.nombre}
-          </p>
+      <header className="sticky top-0 z-10 bg-tinta text-claro">
+        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+          <span className="ancho-titulo text-[15px] font-bold">ARQuentina</span>
+          <UserButton />
         </div>
-        <UserButton />
       </header>
 
-      {!usuario.telefonoOk && <FaltaElTelefono />}
+      <Pantalla>
+        <div className="flex items-end justify-between gap-3">
+          <div className="min-w-0">
+            <h1 className="ancho-titulo text-[26px] font-semibold leading-none">Mis obras</h1>
+            <p className="mt-1 text-xs text-apagado">Hola, {usuario.nombre}</p>
+          </div>
+          <Link href="/obras/nueva" className={`${BOTON.principal} shrink-0`}>
+            Crear obra
+          </Link>
+        </div>
 
-      <section className="mt-8">
-        {obras.length === 0 ? <SinObras /> : (
-          <ul className="space-y-3">
-            {obras.map((o) => <Tarjeta key={o.id} obra={o} />)}
+        {!usuario.telefonoOk && <FaltaElTelefono />}
+
+        {obras.length === 0 ? (
+          <Vacio
+            accion={
+              <Link href="/obras/nueva" className={BOTON.principal}>
+                Crear una obra
+              </Link>
+            }
+          >
+            Todavía no tenés ninguna obra. Creá la primera con su dirección y su presupuesto, e
+            invitá a quienes trabajen en ella.
+          </Vacio>
+        ) : (
+          <ul className="mt-5 space-y-2.5">
+            {obras.map((o) => (
+              <Tarjeta key={o.id} obra={o} />
+            ))}
           </ul>
         )}
-      </section>
+      </Pantalla>
     </>
+  );
+}
+
+/* Lo primero que ve alguien que no entró todavía. */
+function Entrada() {
+  return (
+    <Pantalla>
+      <div className="py-14">
+        <p className={ROTULO}>Seguimiento de obra</p>
+        <h1 className="ancho-titulo mt-2 text-[34px] font-semibold leading-[1.05]">ARQuentina</h1>
+        <p className="mt-3 max-w-xs text-sm leading-relaxed text-apagado">
+          La plata, las tareas y los materiales de una obra, claros para todos los que trabajan en
+          ella.
+        </p>
+        <div className="mt-7 flex flex-wrap gap-2">
+          <SignUpButton>
+            <button className={BOTON.principal}>Crear una cuenta</button>
+          </SignUpButton>
+          <SignInButton>
+            <button className={BOTON.secundario}>Entrar</button>
+          </SignInButton>
+        </div>
+      </div>
+    </Pantalla>
   );
 }
 
@@ -79,52 +103,37 @@ async function Contenido() {
 */
 function FaltaElTelefono() {
   return (
-    <div className="mt-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950">
-      <p className="font-medium">Te falta cargar tu teléfono</p>
-      <p className="mt-1 text-neutral-700 dark:text-neutral-300">
-        Sin un número verificado por WhatsApp no vas a poder cargar gastos ni
-        pedir tareas por mensaje.
+    <div className="mt-5 rounded-md border border-oro-suave bg-papel-oro px-3 py-2.5">
+      <p className="text-[13px] font-semibold text-oro">Te falta cargar tu teléfono</p>
+      <p className="mt-0.5 text-xs leading-relaxed text-apagado">
+        Sin un número verificado por WhatsApp no vas a poder cargar gastos ni pedir tareas por
+        mensaje.
       </p>
-    </div>
-  );
-}
-
-function SinObras() {
-  return (
-    <div className="rounded-lg border border-dashed border-neutral-300 px-6 py-12 text-center dark:border-neutral-700">
-      <p className="font-medium">Todavía no tenés ninguna obra</p>
-      <p className="mx-auto mt-2 max-w-sm text-sm text-neutral-600 dark:text-neutral-400">
-        Creá la primera con su dirección y su presupuesto, e invitá a quienes
-        trabajen en ella.
-      </p>
-      <Link
-        href="/obras/nueva"
-        className="mt-6 inline-block rounded-md bg-neutral-900 px-4 py-2 text-sm font-medium text-white dark:bg-white dark:text-neutral-900"
-      >
-        Crear una obra
-      </Link>
     </div>
   );
 }
 
 function Tarjeta({ obra }: { obra: ObraEnLista }) {
+  const faltan = obra.tareasPendientes + obra.materialesPendientes;
+
   return (
-    <li className="rounded-lg border border-neutral-200 dark:border-neutral-800">
-      <Link href={`/obras/${obra.id}`} className="block px-4 py-4 sm:px-5">
-        {/*
-          El cartel va debajo en el celular. Al lado, y con shrink-0, le come
-          el ancho justo a lo que importa, que es el nombre de la obra.
-        */}
-        <div className="flex flex-col gap-0.5 sm:flex-row sm:items-baseline sm:justify-between sm:gap-3">
-          <h2 className="font-medium">{obra.nombre}</h2>
-          {obra.esAdmin && (
-            <span className="text-xs text-neutral-500 sm:shrink-0">
-              Administrás esta obra
-            </span>
-          )}
+    <li>
+      {/*
+        La raya de oro a la izquierda es de los mockups: a lo largo de una lista
+        da un borde que se sigue con el ojo sin pesar como un título.
+      */}
+      <Link
+        href={`/obras/${obra.id}`}
+        className="block rounded-md border border-linea border-l-[3px] border-l-oro bg-papel px-4 py-3.5 transition-colors hover:border-l-oro-vivo"
+      >
+        <div className="flex items-start justify-between gap-2">
+          <h2 className="ancho-titulo min-w-0 text-[17px] font-semibold">{obra.nombre}</h2>
+          <span className="shrink-0 rounded-xs border border-linea px-1.5 py-0.5 text-[10px] font-semibold text-apagado">
+            {nombreDelTipo(obra.tipo)}
+          </span>
         </div>
-        <p className="mt-0.5 text-sm text-neutral-600 dark:text-neutral-400">
-          {obra.direccion}, {obra.ciudad}
+        <p className="mt-0.5 text-xs text-apagado">
+          {obra.direccion} · {obra.ciudad}
         </p>
 
         {/*
@@ -137,25 +146,40 @@ function Tarjeta({ obra }: { obra: ObraEnLista }) {
           Postgres, que es exacta. Acá solo se formatea. Nunca se hace
           aritmética de plata en JavaScript.
         */}
-        <dl className="mt-4 space-y-1">
-          {obra.saldos.map((s) => (
-            <div key={s.moneda} className="flex items-baseline gap-2">
-              <dt className="text-xs uppercase tracking-wide text-neutral-500">
-                {s.moneda}
-              </dt>
-              <dd className="font-mono text-lg tabular-nums">
-                {formatear(Number(s.saldo), s.moneda, { pais: obra.pais })}
-              </dd>
-            </div>
-          ))}
-        </dl>
+        {obra.saldos.length > 0 && (
+          <dl className="mt-3">
+            {obra.saldos.map((s, i) => (
+              <div
+                key={s.moneda}
+                className={i > 0 ? 'mt-1.5 border-t border-linea-suave pt-1.5' : ''}
+              >
+                <dt className={ROTULO}>{s.moneda} disponibles</dt>
+                <dd className={`ancho-plata text-[21px] font-semibold tabular-nums ${colorDeSaldo(s.saldo, i)}`}>
+                  {formatear(Number(s.saldo), s.moneda, { pais: obra.pais })}
+                </dd>
+              </div>
+            ))}
+          </dl>
+        )}
 
-        <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
-          {obra.tareasPendientes === 0 && obra.tareasHechas === 0
-            ? 'Sin tareas todavía'
-            : `${obra.tareasPendientes} pendientes · ${obra.tareasHechas} hechas`}
-        </p>
+        <div className="mt-3 flex items-center justify-between gap-3 border-t border-linea-suave pt-2 text-xs">
+          <span className="text-apagado">
+            {faltan === 0 ? 'No falta nada anotado' : `${faltan} pendientes`}
+          </span>
+          {obra.esAdmin && <span className="shrink-0 font-semibold text-oro">Administrás</span>}
+        </div>
       </Link>
     </li>
   );
+}
+
+/*
+  En rojo cuando está en negativo. En una obra se paga igual y después entra la
+  plata, así que el negativo es normal — pero tiene que verse de un vistazo, no
+  leyendo el signo. En positivo, la moneda principal va en oro y la segunda en
+  verde, como en los mockups: dos monedas del mismo color se confunden de reojo.
+*/
+function colorDeSaldo(saldo: string, posicion: number): string {
+  if (Number(saldo) < 0) return 'text-ladrillo';
+  return posicion === 0 ? 'text-oro' : 'text-verde';
 }

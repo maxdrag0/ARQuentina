@@ -26,6 +26,13 @@ export interface ObraEnLista {
   saldos: SaldoDeMoneda[];
   tareasPendientes: number;
   tareasHechas: number;
+  /*
+    Lo mismo para materiales. Faltaba, y sin esto la tarjeta de una obra podia
+    decir "7 tareas pendientes" pero no que ademas faltaba comprar media lista:
+    quien mira la pantalla de obras se llevaba la mitad de lo que falta.
+  */
+  materialesPendientes: number;
+  materialesComprados: number;
 }
 
 export async function obrasDe(usuarioId: string): Promise<ObraEnLista[]> {
@@ -53,7 +60,13 @@ export async function obrasDe(usuarioId: string): Promise<ObraEnLista[]> {
                and t.hecha_en is null)::int as tareas_pendientes,
            (select count(*) from tareas t
              where t.obra_id = o.id and t.eliminada_en is null
-               and t.hecha_en is not null)::int as tareas_hechas
+               and t.hecha_en is not null)::int as tareas_hechas,
+           (select count(*) from materiales x
+             where x.obra_id = o.id and x.eliminado_en is null
+               and x.comprado_en is null)::int as materiales_pendientes,
+           (select count(*) from materiales x
+             where x.obra_id = o.id and x.eliminado_en is null
+               and x.comprado_en is not null)::int as materiales_comprados
       from obras o
       join obra_miembros m on m.obra_id = o.id
      where m.usuario_id = ${usuarioId}
@@ -73,6 +86,8 @@ export async function obrasDe(usuarioId: string): Promise<ObraEnLista[]> {
     saldos: f.saldos,
     tareasPendientes: f.tareas_pendientes,
     tareasHechas: f.tareas_hechas,
+    materialesPendientes: f.materiales_pendientes,
+    materialesComprados: f.materiales_comprados,
   }));
 }
 
@@ -191,7 +206,13 @@ export async function obraPara(
                and t.hecha_en is null)::int as tareas_pendientes,
            (select count(*) from tareas t
              where t.obra_id = o.id and t.eliminada_en is null
-               and t.hecha_en is not null)::int as tareas_hechas
+               and t.hecha_en is not null)::int as tareas_hechas,
+           (select count(*) from materiales x
+             where x.obra_id = o.id and x.eliminado_en is null
+               and x.comprado_en is null)::int as materiales_pendientes,
+           (select count(*) from materiales x
+             where x.obra_id = o.id and x.eliminado_en is null
+               and x.comprado_en is not null)::int as materiales_comprados
       from obras o
       join obra_miembros m on m.obra_id = o.id and m.usuario_id = ${usuarioId}
      where o.id = ${obraId} and o.archivada_en is null;
@@ -211,6 +232,8 @@ export async function obraPara(
     saldos: f.saldos,
     tareasPendientes: f.tareas_pendientes,
     tareasHechas: f.tareas_hechas,
+    materialesPendientes: f.materiales_pendientes,
+    materialesComprados: f.materiales_comprados,
     creadaEn: new Date(f.creada_en),
   };
 }

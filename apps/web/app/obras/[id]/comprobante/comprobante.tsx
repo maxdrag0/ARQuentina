@@ -153,7 +153,7 @@ function Revision({
         <img
           src={vistaPrevia}
           alt="El comprobante que sacaste"
-          className="max-h-64 w-full rounded-lg border border-neutral-200 object-contain dark:border-neutral-800"
+          className="max-h-64 w-full rounded-md border border-linea bg-papel object-contain"
         />
       )}
 
@@ -179,7 +179,7 @@ function Revision({
             inputMode="decimal"
             defaultValue={totalEscrito}
             placeholder="0,00"
-            className={`${CAMPO} font-mono tabular-nums`}
+            className={`${CAMPO} tabular-nums`}
             autoFocus={egreso.total === null}
           />
         </div>
@@ -223,7 +223,7 @@ function Revision({
         renglones dejaría el libro 21% corto en cada compra.
       */}
       {egreso.renglones.length > 0 && (
-        <details className="rounded-lg border border-neutral-200 px-4 py-3 dark:border-neutral-800">
+        <details className="rounded-md border border-linea bg-papel px-3 py-2.5">
           <summary className="cursor-pointer text-sm font-medium">
             Detalle de la factura ({egreso.renglones.length})
           </summary>
@@ -232,7 +232,7 @@ function Revision({
               <li key={i} className="flex justify-between gap-4">
                 <span className="min-w-0">{r.descripcion}</span>
                 {r.importe !== null && (
-                  <span className="shrink-0 font-mono tabular-nums">
+                  <span className="shrink-0 tabular-nums">
                     {formatear(r.importe, egreso.moneda, { pais })}
                   </span>
                 )}

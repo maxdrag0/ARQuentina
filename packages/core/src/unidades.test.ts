@@ -6,6 +6,7 @@ import {
   buscarUnidad,
   escribirCantidad,
   normalizarUnidad,
+  revisarCantidadEscrita,
   sePideEntera,
   validarCantidad,
 } from './unidades';
@@ -178,5 +179,45 @@ describe('las unidades no se separan del SQL', () => {
     for (const x of UNIDADES) {
       expect(sePideEntera(x), x.codigo).toBe(x.decimales === 0);
     }
+  });
+});
+
+describe('revisarCantidadEscrita', () => {
+  it('no se queja de un campo vacío: la cantidad es opcional', () => {
+    expect(revisarCantidadEscrita('', 'bolsa')).toBeNull();
+    expect(revisarCantidadEscrita('   ', 'm3')).toBeNull();
+  });
+
+  it('lee el punto como separador de miles, no de decimales', () => {
+    /*
+      Esta es la que importa. "2.75" en castellano es doscientos setenta y
+      cinco. Si se leyera como 2,75, pedir cerámico escribiendo con punto
+      traería cien veces menos material del que se quiso.
+    */
+    expect(revisarCantidadEscrita('2.75', 'm2')?.numero).toBe(275);
+    expect(revisarCantidadEscrita('2,75', 'm2')?.numero).toBe(2.75);
+    expect(revisarCantidadEscrita('1.250', 'tn')?.numero).toBe(1250);
+  });
+
+  it('rechaza lo que no es un número', () => {
+    const r = revisarCantidadEscrita('dos bolsas', 'bolsa');
+    expect(r?.ok).toBe(false);
+    expect(r?.numero).toBeNull();
+  });
+
+  it('rechaza media bolsa y acepta medio metro cúbico', () => {
+    expect(revisarCantidadEscrita('1,5', 'bolsa')?.ok).toBe(false);
+    expect(revisarCantidadEscrita('2,5', 'm3')?.ok).toBe(true);
+  });
+
+  it('frena antes del tope de la columna', () => {
+    expect(revisarCantidadEscrita('999999999', 'unidad')?.ok).toBe(true);
+    expect(revisarCantidadEscrita('1000000000', 'unidad')?.ok).toBe(false);
+  });
+
+  it('cuenta cómo quedó, para que no sea una sorpresa al guardar', () => {
+    expect(revisarCantidadEscrita('3', 'bolsa')?.texto).toBe('Queda 3 bolsas.');
+    expect(revisarCantidadEscrita('1', 'bolsa')?.texto).toBe('Queda 1 bolsa.');
+    expect(revisarCantidadEscrita('2,5', 'm3')?.texto).toBe('Queda 2,5 m³.');
   });
 });

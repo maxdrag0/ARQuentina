@@ -3,7 +3,7 @@
 import { useOptimistic, useState, useTransition } from 'react';
 import { diaEn, formatearFecha } from '@arquentina/core';
 import type { Tarea } from '@arquentina/db';
-import { BOTON, Seccion, Vacio, Error_, APAGADO } from '@/components/ui';
+import { BOTON, FILTRO, Seccion, Vacio, Error_ } from '@/components/ui';
 import { borrar, marcar } from './acciones';
 
 type Filtro = 'pendientes' | 'terminadas' | 'todas';
@@ -127,7 +127,7 @@ export function Lista({
 
   return (
     <>
-      <div className="mt-6 flex flex-wrap gap-2">
+      <div className="mt-4 flex flex-wrap gap-1.5">
         {(
           [
             ['pendientes', 'Pendientes'],
@@ -140,15 +140,15 @@ export function Lista({
             type="button"
             aria-pressed={filtro === valor}
             onClick={() => setFiltro(valor)}
-            className={filtro === valor ? BOTON.principal : BOTON.secundario}
+            className={FILTRO(filtro === valor)}
           >
-            {texto} <span className="opacity-70 tabular-nums">{cuantas[valor]}</span>
+            {texto} <span className="tabular-nums opacity-55">{cuantas[valor]}</span>
           </button>
         ))}
       </div>
 
       {error && (
-        <div className="mt-4">
+        <div className="mt-3">
           <Error_>{error}</Error_>
         </div>
       )}
@@ -181,12 +181,12 @@ export function Lista({
                 porque alguien tocó un filtro.
               */
               accion={
-                <span className={`text-sm tabular-nums ${APAGADO}`}>
+                <span className="shrink-0 text-[11px] tabular-nums text-apagado">
                   {hechas} de {grupo.filas.length} hechas
                 </span>
               }
             >
-              <ul className="mt-2 divide-y divide-neutral-200 dark:divide-neutral-800">
+              <ul className="space-y-1.5">
                 {aMostrar.map((fila) => (
                   <FilaDeTarea
                     key={fila.tarea.id}
@@ -224,73 +224,91 @@ function FilaDeTarea({
   */
   const [confirmando, setConfirmando] = useState(false);
 
-  return (
-    <li className="flex flex-wrap items-start gap-3 py-2">
-      {esAdmin && (
-        <button
-          type="button"
-          aria-pressed={tarea.hecha}
-          aria-label={tarea.hecha ? 'Dar por pendiente' : 'Dar por hecha'}
-          onClick={() => cambiar({ que: 'marcar', id: tarea.id, hecha: !tarea.hecha })}
-          className={`${tarea.hecha ? BOTON.principal : BOTON.secundario} shrink-0`}
-        >
-          {/* Un círculo vacío es "falta" y un tilde es "está": no hace falta leer nada. */}
-          <span aria-hidden>{tarea.hecha ? '✓' : '○'}</span>
-        </button>
+  /*
+    La fila entera es el objetivo del dedo, no un botón al costado.
+
+    Así el área que se toca para dar algo por hecho mide los 44 px de alto de
+    la fila y todo su ancho, y encima la pantalla queda la mitad de alta que
+    con un botón por tarea. La ✕ de eliminar queda chica justamente porque no
+    se quiere que se toque sin querer.
+  */
+  const texto = (
+    <>
+      <span
+        className={`block text-sm leading-snug ${tarea.hecha ? 'text-apagado line-through' : 'text-tinta'}`}
+      >
+        {tarea.descripcion}
+      </span>
+
+      {/*
+        Quién la dio por hecha y cuándo. Se paga por tarea terminada, así que
+        "hecha" sin firma no sirve el día que alguien discute.
+      */}
+      {tarea.hecha && (
+        <span className="mt-0.5 block text-[11px] text-apagado">
+          {tarea.hechaPor ? `La dio por hecha ${tarea.hechaPor}` : 'Hecha'}
+          {tarea.hechaEn && ` · ${formatearFecha(diaEn(tarea.hechaEn, pais))}`}
+        </span>
       )}
+    </>
+  );
 
-      <div className="min-w-0 flex-1 py-2.5 sm:py-1.5">
-        <p className={tarea.hecha ? `line-through ${APAGADO}` : ''}>{tarea.descripcion}</p>
+  return (
+    <li className="rounded-md border border-linea bg-papel">
+      <div className="flex items-center gap-2 pr-1.5">
+        {esAdmin ? (
+          <label className="flex min-h-11 flex-1 cursor-pointer items-center gap-3 py-2 pl-3">
+            <input
+              type="checkbox"
+              checked={tarea.hecha}
+              onChange={() => cambiar({ que: 'marcar', id: tarea.id, hecha: !tarea.hecha })}
+              aria-label={tarea.hecha ? 'Dar por pendiente' : 'Dar por hecha'}
+              className="size-[17px] shrink-0 accent-oro"
+            />
+            <span className="min-w-0 flex-1">{texto}</span>
+          </label>
+        ) : (
+          <div className="flex min-h-11 flex-1 items-center gap-3 py-2 pl-3">
+            {/* Quien solo mira ve el estado, no un tilde que no puede tocar. */}
+            <span aria-hidden className="w-[17px] shrink-0 text-center text-xs text-oro">
+              {tarea.hecha ? '✓' : ''}
+            </span>
+            <span className="min-w-0 flex-1">{texto}</span>
+          </div>
+        )}
 
-        {/*
-          Quién la dio por hecha y cuándo. Se paga por tarea terminada, así que
-          "hecha" sin firma no sirve el día que alguien discute.
-        */}
-        {tarea.hecha && (
-          <p className={`mt-0.5 text-sm ${APAGADO}`}>
-            {tarea.hechaPor ? `La dio por hecha ${tarea.hechaPor}` : 'Hecha'}
-            {tarea.hechaEn && ` · ${formatearFecha(diaEn(tarea.hechaEn, pais))}`}
-          </p>
+        {esAdmin && !confirmando && (
+          <button
+            type="button"
+            aria-label="Eliminar la tarea"
+            onClick={() => setConfirmando(true)}
+            className={BOTON.icono}
+          >
+            <span aria-hidden className="text-[13px]">✕</span>
+          </button>
         )}
       </div>
 
-      {esAdmin && !confirmando && (
-        <button
-          type="button"
-          aria-label="Eliminar la tarea"
-          onClick={() => setConfirmando(true)}
-          className={`${BOTON.peligro} shrink-0`}
-        >
-          <span aria-hidden>✕</span>
-        </button>
-      )}
-
       {/*
-        La confirmación ocupa un renglón entero: al lado de la descripción, a
-        375 px, los dos botones quedarían de tres letras de ancho.
+        La confirmación ocupa un renglón entero debajo: al lado de la
+        descripción, a 375 px, los dos botones quedarían de tres letras de ancho.
       */}
       {confirmando && (
-        <div className="flex w-full flex-col gap-2 pb-1 sm:flex-row sm:items-center sm:gap-3">
-          <p className={`text-sm ${APAGADO}`}>¿La eliminás de la lista?</p>
-          <div className="flex gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setConfirmando(false);
-                cambiar({ que: 'borrar', id: tarea.id });
-              }}
-              className={BOTON.peligro}
-            >
-              Eliminar
-            </button>
-            <button
-              type="button"
-              onClick={() => setConfirmando(false)}
-              className={BOTON.secundario}
-            >
-              No
-            </button>
-          </div>
+        <div className="flex flex-wrap items-center gap-2 border-t border-linea-suave px-3 py-2">
+          <p className="flex-1 text-xs text-apagado">¿La eliminás de la lista?</p>
+          <button
+            type="button"
+            onClick={() => {
+              setConfirmando(false);
+              cambiar({ que: 'borrar', id: tarea.id });
+            }}
+            className={BOTON.peligro}
+          >
+            Eliminar
+          </button>
+          <button type="button" onClick={() => setConfirmando(false)} className={BOTON.secundario}>
+            No
+          </button>
         </div>
       )}
     </li>

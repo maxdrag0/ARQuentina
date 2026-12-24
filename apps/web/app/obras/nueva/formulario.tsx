@@ -2,6 +2,7 @@
 
 import { useActionState, useState } from 'react';
 import { MONEDAS, PAISES, monedaSugerida } from '@arquentina/core';
+import { BOTON, CAMPO, ETIQUETA } from '@/components/ui';
 import { crear, type EstadoDelFormulario } from './acciones';
 
 const TIPOS = [
@@ -10,12 +11,6 @@ const TIPOS = [
   { valor: 'edificio', texto: 'Edificio' },
 ];
 
-const etiqueta = 'block text-sm font-medium';
-const campo =
-  'mt-1.5 w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2.5 ' +
-  // 16 px en el celular: con menos, iOS hace zoom solo al tocar el campo.
-  'text-base outline-none focus:border-neutral-900 sm:py-2 sm:text-sm ' +
-  'dark:border-neutral-700 dark:focus:border-neutral-300';
 
 export function Formulario({ paisInicial }: { paisInicial: string }) {
   const [estado, enviar, enviando] = useActionState<EstadoDelFormulario, FormData>(
@@ -45,27 +40,27 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
       {estado.error && (
         <p
           role="alert"
-          className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
+          className="rounded-md border border-ladrillo/25 bg-ladrillo/5 px-3 py-2 text-[13px] leading-snug text-ladrillo"
         >
           {estado.error}
         </p>
       )}
 
       <div>
-        <label htmlFor="nombre" className={etiqueta}>Nombre de la obra</label>
+        <label htmlFor="nombre" className={ETIQUETA}>Nombre de la obra</label>
         <input
-          id="nombre" name="nombre" required autoFocus className={campo}
+          id="nombre" name="nombre" required autoFocus className={CAMPO}
           placeholder="Casa Pérez"
         />
       </div>
 
       <fieldset>
-        <legend className={etiqueta}>Qué es</legend>
+        <legend className={ETIQUETA}>Qué es</legend>
         <div className="mt-2 flex flex-wrap gap-2">
           {TIPOS.map((t, i) => (
             <label
               key={t.valor}
-              className="cursor-pointer rounded-md border border-neutral-300 px-3.5 py-2 text-sm has-[:checked]:border-neutral-900 has-[:checked]:bg-neutral-900 has-[:checked]:text-white dark:border-neutral-700 dark:has-[:checked]:border-white dark:has-[:checked]:bg-white dark:has-[:checked]:text-neutral-900"
+              className="cursor-pointer rounded-md border border-linea bg-papel px-3 py-1.5 text-[13px] font-semibold text-apagado transition-colors has-[:checked]:border-tinta has-[:checked]:bg-tinta has-[:checked]:text-claro"
             >
               <input
                 type="radio" name="tipo" value={t.valor}
@@ -79,20 +74,20 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
 
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="sm:col-span-2">
-          <label htmlFor="direccion" className={etiqueta}>Dirección</label>
+          <label htmlFor="direccion" className={ETIQUETA}>Dirección</label>
           <input
-            id="direccion" name="direccion" required className={campo}
+            id="direccion" name="direccion" required className={CAMPO}
             placeholder="Mitre 1234"
           />
         </div>
         <div>
-          <label htmlFor="ciudad" className={etiqueta}>Ciudad</label>
-          <input id="ciudad" name="ciudad" required className={campo} placeholder="Rosario" />
+          <label htmlFor="ciudad" className={ETIQUETA}>Ciudad</label>
+          <input id="ciudad" name="ciudad" required className={CAMPO} placeholder="Rosario" />
         </div>
         <div>
-          <label htmlFor="pais" className={etiqueta}>País</label>
+          <label htmlFor="pais" className={ETIQUETA}>País</label>
           <select
-            id="pais" name="pais" value={pais} className={campo}
+            id="pais" name="pais" value={pais} className={CAMPO}
             onChange={(e) => cambiarPais(e.target.value)}
           >
             {PAISES.map((p) => (
@@ -102,18 +97,18 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
         </div>
       </div>
 
-      <div className="border-t border-neutral-200 pt-6 dark:border-neutral-800">
+      <div className="border-t border-linea-suave pt-4">
         <h2 className="font-medium">El presupuesto</h2>
-        <p className="mt-1 text-sm text-neutral-600 dark:text-neutral-400">
+        <p className="mt-1 text-xs leading-relaxed text-apagado">
           Si todavía no lo sabés, dejalo vacío. Se puede cargar después.
         </p>
 
         <div className="mt-4 grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="monedaPrincipal" className={etiqueta}>Moneda principal</label>
+            <label htmlFor="monedaPrincipal" className={ETIQUETA}>Moneda principal</label>
             <select
               id="monedaPrincipal" name="monedaPrincipal" value={principal}
-              className={campo} onChange={(e) => setPrincipal(e.target.value)}
+              className={CAMPO} onChange={(e) => setPrincipal(e.target.value)}
             >
               {codigos.map((c) => (
                 <option key={c} value={c}>{c} — {MONEDAS[c]!.nombre}</option>
@@ -121,24 +116,24 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
             </select>
           </div>
           <div>
-            <label htmlFor="presupuestoPrincipal" className={etiqueta}>
+            <label htmlFor="presupuestoPrincipal" className={ETIQUETA}>
               Cuánto, en {principal}
             </label>
             <input
               id="presupuestoPrincipal" name="presupuestoPrincipal"
-              inputMode="decimal" className={campo} placeholder="18.000.000"
+              inputMode="decimal" className={CAMPO} placeholder="18.000.000"
             />
           </div>
         </div>
 
         <div className="mt-6 grid gap-4 sm:grid-cols-2">
           <div>
-            <label htmlFor="monedaSecundaria" className={etiqueta}>
-              Segunda moneda <span className="font-normal text-neutral-500">(opcional)</span>
+            <label htmlFor="monedaSecundaria" className={ETIQUETA}>
+              Segunda moneda <span className="font-normal text-apagado">(opcional)</span>
             </label>
             <select
               id="monedaSecundaria" name="monedaSecundaria" value={secundaria}
-              className={campo} onChange={(e) => setSecundaria(e.target.value)}
+              className={CAMPO} onChange={(e) => setSecundaria(e.target.value)}
             >
               <option value="">Ninguna</option>
               {codigos.filter((c) => c !== principal).map((c) => (
@@ -148,19 +143,19 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
           </div>
           {secundaria && (
             <div>
-              <label htmlFor="presupuestoSecundario" className={etiqueta}>
+              <label htmlFor="presupuestoSecundario" className={ETIQUETA}>
                 Cuánto, en {secundaria}
               </label>
               <input
                 id="presupuestoSecundario" name="presupuestoSecundario"
-                inputMode="decimal" className={campo} placeholder="12.000"
+                inputMode="decimal" className={CAMPO} placeholder="12.000"
               />
             </div>
           )}
         </div>
 
         {secundaria && (
-          <p className="mt-3 text-sm text-neutral-600 dark:text-neutral-400">
+          <p className="mt-2 text-xs leading-relaxed text-apagado">
             Cada moneda lleva su saldo por separado. No se suman ni se convierten:
             cuando gastes {secundaria} pasándolos a {principal}, cargás el cambio
             con la cotización que te dieron.
@@ -168,14 +163,14 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
         )}
       </div>
 
-      <div className="flex items-center gap-3 border-t border-neutral-200 pt-6 dark:border-neutral-800">
+      <div className="flex items-center gap-2 border-t border-linea-suave pt-4">
         <button
           type="submit" disabled={enviando}
-          className="rounded-md bg-neutral-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50 sm:py-2 dark:bg-white dark:text-neutral-900"
+          className={BOTON.principal}
         >
           {enviando ? 'Creando…' : 'Crear la obra'}
         </button>
-        <a href="/" className="text-sm text-neutral-600 dark:text-neutral-400">
+        <a href="/" className={BOTON.secundario}>
           Cancelar
         </a>
       </div>

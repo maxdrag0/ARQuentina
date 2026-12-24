@@ -1,18 +1,22 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { diaEn } from '@arquentina/core';
 import { obraPara, rubrosPara } from '@arquentina/db';
+import { Aviso, Barra, Pantalla } from '@/components/ui';
 import { usuarioActual } from '@/lib/sesion';
 import { Formulario } from './formulario';
 
 export default function NuevoMovimiento({ params }: PageProps<'/obras/[id]/movimiento'>) {
   return (
-    <main className="mx-auto w-full max-w-2xl px-4 py-8 sm:px-6 sm:py-10">
-      <Suspense fallback={<p className="text-sm text-neutral-500">Cargando…</p>}>
-        <Contenido params={params} />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <Pantalla>
+          <p className="text-[13px] text-apagado">Cargando…</p>
+        </Pantalla>
+      }
+    >
+      <Contenido params={params} />
+    </Suspense>
   );
 }
 
@@ -28,6 +32,15 @@ async function Contenido({
   const obra = await obraPara(id, usuario.id);
   if (!obra) notFound();
 
+  const barra = (
+    <Barra
+      titulo="Cargar un movimiento"
+      bajada={obra.nombre}
+      volverA={`/obras/${id}`}
+      volverTexto={obra.nombre}
+    />
+  );
+
   /*
     La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual.
     Un miembro que arme el POST a mano choca con el mismo chequeo del otro lado.
@@ -35,12 +48,10 @@ async function Contenido({
   if (!obra.esAdmin) {
     return (
       <>
-        <Link href={`/obras/${id}`} className="text-sm text-neutral-600 dark:text-neutral-400">
-          ← {obra.nombre}
-        </Link>
-        <p className="mt-6 rounded-md border border-amber-300 bg-amber-50 px-4 py-3 text-sm dark:border-amber-900 dark:bg-amber-950">
-          Solo los administradores de la obra pueden cargar movimientos.
-        </p>
+        {barra}
+        <Pantalla>
+          <Aviso>Solo los administradores de la obra pueden cargar movimientos.</Aviso>
+        </Pantalla>
       </>
     );
   }
@@ -59,18 +70,16 @@ async function Contenido({
 
   return (
     <>
-      <Link href={`/obras/${id}`} className="text-sm text-neutral-600 dark:text-neutral-400">
-        ← {obra.nombre}
-      </Link>
-      <h1 className="mt-4 text-2xl font-semibold tracking-tight">Cargar un movimiento</h1>
-
-      <Formulario
-        obraId={obra.id}
-        principal={obra.monedaPrincipal}
-        secundaria={obra.monedaSecundaria}
-        rubros={rubros}
-        hoy={hoy}
-      />
+      {barra}
+      <Pantalla>
+        <Formulario
+          obraId={obra.id}
+          principal={obra.monedaPrincipal}
+          secundaria={obra.monedaSecundaria}
+          rubros={rubros}
+          hoy={hoy}
+        />
+      </Pantalla>
     </>
   );
 }

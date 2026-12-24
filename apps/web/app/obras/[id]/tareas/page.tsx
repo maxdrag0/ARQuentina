@@ -1,18 +1,22 @@
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { rubrosPara, obraPara, tareasDe } from '@arquentina/db';
-import { Pestanias, Volver, APAGADO } from '@/components/ui';
+import { Barra, Pantalla, Pestanias } from '@/components/ui';
 import { usuarioActual } from '@/lib/sesion';
 import { Formulario } from './formulario';
 import { Lista } from './lista';
 
 export default function Tareas({ params }: PageProps<'/obras/[id]/tareas'>) {
   return (
-    <main className="mx-auto w-full max-w-3xl px-4 py-8 sm:px-6 sm:py-10">
-      <Suspense fallback={<p className={`text-sm ${APAGADO}`}>Cargando…</p>}>
-        <Contenido params={params} />
-      </Suspense>
-    </main>
+    <Suspense
+      fallback={
+        <Pantalla>
+          <p className="text-[13px] text-apagado">Cargando…</p>
+        </Pantalla>
+      }
+    >
+      <Contenido params={params} />
+    </Suspense>
   );
 }
 
@@ -42,27 +46,27 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]/tareas'>['
 
   return (
     <>
-      <Volver href="/">Mis obras</Volver>
-
-      <header className="mt-4">
-        <h1 className="text-2xl font-semibold tracking-tight">{obra.nombre}</h1>
-        <p className={`mt-1 text-sm ${APAGADO}`}>
-          {obra.direccion}, {obra.ciudad}
-        </p>
-      </header>
-
-      <Pestanias obraId={obra.id} activa="tareas" />
-
-      {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
-      {obra.esAdmin && <Formulario obraId={obra.id} rubros={rubros} />}
-
-      <Lista
-        obraId={obra.id}
-        tareas={tareas}
-        esAdmin={obra.esAdmin}
-        miNombre={usuario.nombre}
-        pais={obra.pais}
+      <Barra
+        titulo={obra.nombre}
+        bajada={`${obra.direccion}, ${obra.ciudad}`}
+        volverA="/"
+        volverTexto="Mis obras"
       />
+
+      <Pantalla>
+        <Pestanias obraId={obra.id} activa="tareas" />
+
+        {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
+        {obra.esAdmin && <Formulario obraId={obra.id} rubros={rubros} />}
+
+        <Lista
+          obraId={obra.id}
+          tareas={tareas}
+          esAdmin={obra.esAdmin}
+          miNombre={usuario.nombre}
+          pais={obra.pais}
+        />
+      </Pantalla>
     </>
   );
 }

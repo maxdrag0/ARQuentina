@@ -3,14 +3,8 @@
 import { useActionState, useState } from 'react';
 import { MONEDAS } from '@arquentina/core';
 import type { Rubro } from '@arquentina/db';
+import { BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
 import { cargar, type EstadoDelFormulario } from './acciones';
-
-const etiqueta = 'block text-sm font-medium';
-const campo =
-  'mt-1.5 w-full rounded-md border border-neutral-300 bg-transparent px-3 py-2.5 ' +
-  // 16 px en el celular: con menos, iOS hace zoom solo al tocar el campo.
-  'text-base outline-none focus:border-neutral-900 sm:py-2 sm:text-sm ' +
-  'dark:border-neutral-700 dark:focus:border-neutral-300';
 
 type Tipo = 'egreso' | 'ingreso' | 'cambio';
 
@@ -30,46 +24,53 @@ export function Formulario({
   const [estado, enviar, enviando] = useActionState<EstadoDelFormulario, FormData>(cargar, {});
   const [tipo, setTipo] = useState<Tipo>('egreso');
 
-  const tipos: Array<{ valor: Tipo; texto: string }> = [
-    { valor: 'egreso', texto: 'Sale plata' },
-    { valor: 'ingreso', texto: 'Entra plata' },
-    ...(secundaria ? [{ valor: 'cambio' as Tipo, texto: `Cambio de moneda` }] : []),
+  /*
+    El signo y el color dicen qué pasa con la plata antes de leer la palabra.
+    Es lo de los mockups: lo que resta en ladrillo, lo que suma en verde, el
+    cambio en oro porque no es ninguna de las dos.
+  */
+  const tipos: Array<{ valor: Tipo; texto: string; signo: string; color: string }> = [
+    { valor: 'egreso', texto: 'Sale', signo: '−', color: 'text-ladrillo' },
+    { valor: 'ingreso', texto: 'Entra', signo: '+', color: 'text-verde' },
+    ...(secundaria
+      ? [{ valor: 'cambio' as Tipo, texto: 'Cambio', signo: '⇄', color: 'text-oro' }]
+      : []),
   ];
 
   return (
-    <form action={enviar} className="mt-8 space-y-6">
+    <form action={enviar} className="mt-4 space-y-4">
       <input type="hidden" name="obraId" value={obraId} />
       <input type="hidden" name="tipo" value={tipo} />
 
-      {estado.error && (
-        <p
-          role="alert"
-          className="rounded-md border border-red-300 bg-red-50 px-4 py-3 text-sm text-red-900 dark:border-red-900 dark:bg-red-950 dark:text-red-200"
-        >
-          {estado.error}
-        </p>
-      )}
+      {estado.error && <Error_>{estado.error}</Error_>}
 
-      <div className="flex flex-wrap gap-2">
+      <div className="flex gap-2">
         {tipos.map((t) => (
           <button
             key={t.valor}
             type="button"
             onClick={() => setTipo(t.valor)}
             aria-pressed={tipo === t.valor}
-            className={`rounded-md border px-3.5 py-2 text-sm ${
-              tipo === t.valor
-                ? 'border-neutral-900 bg-neutral-900 text-white dark:border-white dark:bg-white dark:text-neutral-900'
-                : 'border-neutral-300 dark:border-neutral-700'
-            }`}
+            className={
+              'flex flex-1 flex-col items-center gap-1 rounded-md border px-2 py-2.5 transition-colors ' +
+              (tipo === t.valor
+                ? 'border-tinta bg-tinta text-claro'
+                : 'border-linea bg-papel hover:border-apagado/40')
+            }
           >
-            {t.texto}
+            <span
+              aria-hidden
+              className={`text-base leading-none ${tipo === t.valor ? 'text-oro-vivo' : t.color}`}
+            >
+              {t.signo}
+            </span>
+            <span className="text-[11px] font-semibold">{t.texto}</span>
           </button>
         ))}
       </div>
 
       <div>
-        <label htmlFor="concepto" className={etiqueta}>
+        <label htmlFor="concepto" className={ETIQUETA}>
           {tipo === 'cambio' ? 'Qué cambiaste' : 'En qué'}
         </label>
         <input
@@ -77,7 +78,7 @@ export function Formulario({
           name="concepto"
           required
           autoFocus
-          className={campo}
+          className={CAMPO}
           placeholder={
             tipo === 'egreso'
               ? 'Hierro del 8, 40 barras'
@@ -94,20 +95,24 @@ export function Formulario({
         <Simple principal={principal} secundaria={secundaria} tipo={tipo} />
       )}
 
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="fecha" className={etiqueta}>Cuándo</label>
-          <input id="fecha" name="fecha" type="date" defaultValue={hoy} className={campo} />
+          <label htmlFor="fecha" className={ETIQUETA}>
+            Cuándo
+          </label>
+          <input id="fecha" name="fecha" type="date" defaultValue={hoy} className={CAMPO} />
         </div>
         {tipo === 'egreso' && (
           <div>
-            <label htmlFor="rubroId" className={etiqueta}>
-              Rubro <span className="font-normal text-neutral-500">(opcional)</span>
+            <label htmlFor="rubroId" className={ETIQUETA}>
+              Rubro <span className="font-normal text-apagado">(opcional)</span>
             </label>
-            <select id="rubroId" name="rubroId" className={campo} defaultValue="">
+            <select id="rubroId" name="rubroId" className={CAMPO} defaultValue="">
               <option value="">Sin rubro</option>
               {rubros.map((r) => (
-                <option key={r.id} value={r.id}>{r.nombre}</option>
+                <option key={r.id} value={r.id}>
+                  {r.nombre}
+                </option>
               ))}
             </select>
           </div>
@@ -115,23 +120,22 @@ export function Formulario({
       </div>
 
       <div>
-        <label htmlFor="comprobante" className={etiqueta}>
-          Comprobante <span className="font-normal text-neutral-500">(opcional)</span>
+        <label htmlFor="comprobante" className={ETIQUETA}>
+          Comprobante <span className="font-normal text-apagado">(opcional)</span>
         </label>
         <input
-          id="comprobante" name="comprobante" className={campo}
+          id="comprobante"
+          name="comprobante"
+          className={CAMPO}
           placeholder="Factura A 0001-00012345"
         />
       </div>
 
-      <div className="flex items-center gap-3 border-t border-neutral-200 pt-6 dark:border-neutral-800">
-        <button
-          type="submit" disabled={enviando}
-          className="rounded-md bg-neutral-900 px-5 py-3 text-sm font-medium text-white disabled:opacity-50 sm:py-2 dark:bg-white dark:text-neutral-900"
-        >
+      <div className="flex items-center gap-2 border-t border-linea-suave pt-4">
+        <button type="submit" disabled={enviando} className={BOTON.principal}>
           {enviando ? 'Guardando…' : 'Guardar'}
         </button>
-        <a href={`/obras/${obraId}`} className="text-sm text-neutral-600 dark:text-neutral-400">
+        <a href={`/obras/${obraId}`} className={BOTON.secundario}>
           Cancelar
         </a>
       </div>
@@ -151,25 +155,36 @@ function Simple({
 }) {
   const [moneda, setMoneda] = useState(principal);
   return (
-    <div className="grid gap-4 sm:grid-cols-2">
+    <div className="grid gap-3 sm:grid-cols-2">
       <div>
-        <label htmlFor="monto" className={etiqueta}>
+        <label htmlFor="monto" className={ETIQUETA}>
           Cuánto {tipo === 'egreso' ? 'salió' : 'entró'}
         </label>
         <input
-          id="monto" name="monto" required inputMode="decimal"
-          className={campo} placeholder="385.400"
+          id="monto"
+          name="monto"
+          required
+          inputMode="decimal"
+          className={`${CAMPO} tabular-nums`}
+          placeholder="385.400"
         />
       </div>
       {secundaria ? (
         <div>
-          <label htmlFor="moneda" className={etiqueta}>En qué moneda</label>
+          <label htmlFor="moneda" className={ETIQUETA}>
+            En qué moneda
+          </label>
           <select
-            id="moneda" name="moneda" value={moneda} className={campo}
+            id="moneda"
+            name="moneda"
+            value={moneda}
+            className={CAMPO}
             onChange={(e) => setMoneda(e.target.value)}
           >
             {[principal, secundaria].map((c) => (
-              <option key={c} value={c}>{c} — {MONEDAS[c]?.nombre ?? c}</option>
+              <option key={c} value={c}>
+                {c} — {MONEDAS[c]?.nombre ?? c}
+              </option>
             ))}
           </select>
         </div>
@@ -206,36 +221,66 @@ function Cambio({ principal, secundaria }: { principal: string; secundaria: stri
   };
 
   return (
-    <div className="space-y-4 rounded-lg border border-neutral-200 p-4 dark:border-neutral-800">
-      <div className="grid gap-4 sm:grid-cols-2">
+    <div className="space-y-3 rounded-md border border-linea bg-papel p-3">
+      <div className="grid gap-3 sm:grid-cols-2">
         <div>
-          <label htmlFor="montoSale" className={etiqueta}>Cuánto sale, en {secundaria}</label>
+          <label htmlFor="montoSale" className={ETIQUETA}>
+            Cuánto sale, en {secundaria}
+          </label>
           <input
-            id="montoSale" name="montoSale" required inputMode="decimal" value={sale}
-            className={campo} placeholder="2.000"
-            onChange={(e) => { setSale(e.target.value); sugerir(e.target.value, cotizacion); }}
+            id="montoSale"
+            name="montoSale"
+            required
+            inputMode="decimal"
+            value={sale}
+            className={`${CAMPO} tabular-nums`}
+            placeholder="2.000"
+            onChange={(e) => {
+              setSale(e.target.value);
+              sugerir(e.target.value, cotizacion);
+            }}
           />
         </div>
         <div>
-          <label htmlFor="cotizacion" className={etiqueta}>A cuánto lo cambiaste</label>
+          <label htmlFor="cotizacion" className={ETIQUETA}>
+            A cuánto lo cambiaste
+          </label>
           <input
-            id="cotizacion" name="cotizacion" required inputMode="decimal" value={cotizacion}
-            className={campo} placeholder="1.245,50"
-            onChange={(e) => { setCotizacion(e.target.value); sugerir(sale, e.target.value); }}
+            id="cotizacion"
+            name="cotizacion"
+            required
+            inputMode="decimal"
+            value={cotizacion}
+            className={`${CAMPO} tabular-nums`}
+            placeholder="1.245,50"
+            onChange={(e) => {
+              setCotizacion(e.target.value);
+              sugerir(sale, e.target.value);
+            }}
           />
         </div>
       </div>
 
       <div>
-        <label htmlFor="montoEntra" className={etiqueta}>Cuánto entró de verdad, en {principal}</label>
+        <label htmlFor="montoEntra" className={ETIQUETA}>
+          Cuánto entró de verdad, en {principal}
+        </label>
         <input
-          id="montoEntra" name="montoEntra" required inputMode="decimal" value={entra}
-          className={campo} placeholder="2.491.000"
-          onChange={(e) => { setEntra(e.target.value); setTocado(true); }}
+          id="montoEntra"
+          name="montoEntra"
+          required
+          inputMode="decimal"
+          value={entra}
+          className={`${CAMPO} tabular-nums`}
+          placeholder="2.491.000"
+          onChange={(e) => {
+            setEntra(e.target.value);
+            setTocado(true);
+          }}
         />
-        <p className="mt-2 text-sm text-neutral-600 dark:text-neutral-400">
-          Lo calculamos con la cotización, pero manda lo que te dieron. Si el
-          cambista redondeó, corregilo acá: se guarda este número, no la cuenta.
+        <p className="mt-1.5 text-xs leading-relaxed text-apagado">
+          Lo calculamos con la cotización, pero manda lo que te dieron. Si el cambista redondeó,
+          corregilo acá: se guarda este número, no la cuenta.
         </p>
       </div>
     </div>
