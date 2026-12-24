@@ -5,7 +5,7 @@ Dos listas que no se mezclan.
 - **«Decime qué está pendiente»** → solo la primera parte: lo que se puede hacer ahora.
 - **«Decime TODOS los pendientes»** → también los diferidos del final.
 
-Última revisión: 24 de diciembre de 2026.
+Última revisión: 24 de diciembre de 2026 (segunda del día).
 
 ---
 
@@ -15,13 +15,15 @@ En orden de lo que más destraba.
 
 | | Depende de | Por qué importa |
 |---|---|---|
-| **Los textos de interfaz afuera de los componentes** | nada | Es la regla del CLAUDE.md que el código todavía no cumple. Hoy están escritos adentro de cada pantalla. Cuanto más se espera, más cuesta: ya son quince archivos |
+| **Los textos de interfaz afuera de los componentes** | nada | Es la regla del CLAUDE.md que el código todavía no cumple. Hoy están escritos adentro de cada pantalla, y ya son veinte archivos |
 | **Las rutas de la API** | nada | Es el prerrequisito de la app de celular. La web habla con la base directo, y Expo no puede |
 | **El panel de soporte** | nada | Reusar lo de `microservicios` y `lavadero-ecommerce` |
 | **Guardar la foto del comprobante** | dónde guardarla | El campo `importaciones.imagen_path` está listo y vacío: hoy la foto se lee y se tira. Hace falta un lugar donde poner los archivos (Vercel Blob o similar) |
+| **Guardar qué importación creó cada cosa** | nada | La tabla `importaciones` existe y la pantalla de importar todavía no escribe en ella. Sin eso, el panel no puede decir cuántas llamadas a la IA costó un usuario |
 | **Atar el material comprado al egreso** | decisión | `materiales.movimiento_id` existe y no se usa. Marcar algo como comprado no lo liga a la plata que salió |
+| **La barra de % ejecutado de los mockups** | decisión | Falta definir qué cuenta como presupuesto y como gastado cuando hay cambios de moneda |
 | **La app de celular (Expo)** | las rutas de la API | Después de la web, como se decidió |
-| **Probar la transcripción de verdad** | clave de Gemini | Hoy está testeada contra un cliente falso |
+| **Probar la transcripción y la interpretación de verdad** | clave de Gemini | Hoy están testeadas contra un cliente falso. La planilla de Excel anda igual sin clave |
 | **El webhook de WhatsApp** | número de prueba de Meta | **Max lo dejó para después (23/12/2026).** No se toca hasta que avise |
 
 ### Andando
@@ -31,14 +33,15 @@ En orden de lo que más destraba.
 | Entrar y registrarse | Clerk, en castellano, con email o Google. Sin SMS |
 | Mis obras | Lista con saldos por moneda, estado vacío y aviso de teléfono faltante que lleva a cargarlo |
 | Crear una obra | Con tipo, dirección, monedas y presupuesto opcional |
-| Ver una obra | Saldos y movimientos, con el permiso adentro de la consulta |
+| Caja | Saldos y movimientos, con el permiso adentro de la consulta |
 | Cargar movimientos | Gasto, ingreso y cambio de moneda, con la fecha en la hora de la obra |
-| Tareas | Por rubro, con filtros, firma de quién la terminó y la fila entera como objetivo del dedo |
-| Materiales | Por rubro, con cantidades que respetan la unidad |
+| **Anular movimientos** | Deslizando el renglón, con el tacho en computadora, o varios con mantener apretado. El saldo vuelve solo. Lo anulado no se ve salvo que se pida |
+| Tareas y materiales | Por rubro, con filtros, firma de quién terminó cada una, y cantidades que respetan la unidad |
+| **Importar en lote** | Pegando la lista, con un archivo de texto, o con una planilla de Excel que primero se baja. La planilla no usa la IA |
 | Foto de una factura | Lee el comprobante y propone un egreso para revisar. Falta la clave de Gemini |
-| **Invitar gente** | Link con token, que vence en siete días y se quema al usarlo. Nombrar administradores mira el plan del otro |
-| **Mi cuenta** | Cargar y cambiar el teléfono. El 0 y el 15 se sacan solos |
-| **La paleta de los mockups** | Colores, tipografía y tamaños de los diseños originales, vistos a 375 px con datos reales |
+| Invitar gente | Link con token, que vence en siete días y se quema al usarlo |
+| Mi cuenta | Cargar y cambiar el teléfono. El 0 y el 15 se sacan solos |
+| La paleta de los mockups | Colores, tipografía y tamaños de los diseños originales, vistos a 375 px con datos reales |
 
 ## Lo que depende de vos
 
@@ -48,6 +51,7 @@ En orden de lo que más destraba.
 | **Cuenta de Meta Business** | el número de prueba destraba el bot entero | diferido por Max el 23/12/2026 |
 | **Cuenta de Vercel** | que el cliente pueda abrirla desde su celular | es lo único que falta para mostrarla afuera |
 | **Probar el formulario** | encontrar lo que yo no veo | creá una obra de verdad y contame qué molesta |
+| **Abrir las planillas en Excel de verdad** | confirmar que el archivo que generamos abre bien | están en tu Escritorio: `ARQuentina-tareas.xlsx` y `ARQuentina-materiales.xlsx`. El lector y el escritor están probados uno contra el otro, pero Excel de verdad no lo puedo abrir yo |
 
 ### Decidido y andando
 
