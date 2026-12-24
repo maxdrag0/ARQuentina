@@ -24,6 +24,7 @@ export default function Home() {
       <Encabezado />
       <main>
         <Principio />
+        <Desorden />
         <DosMonedas />
         <ComoSeCarga />
         <QuienVeQue />
@@ -84,19 +85,22 @@ function Principio() {
       <p className={ROTULO}>Seguimiento de obra</p>
 
       <h1 className="ancho-titulo mt-2 max-w-xl text-[32px] font-semibold leading-[1.04] sm:text-[44px]">
-        Cuánta plata hay, en qué se gastó y qué falta comprar.
+        «¿En qué se fue la plata?»
+        <br />
+        Que se fije él mismo.
       </h1>
 
       <p className="mt-4 max-w-md text-[15px] leading-relaxed text-apagado">
-        ARQuentina lleva la cuenta de una obra en pesos y en dólares, y la muestra igual a todos
-        los que trabajan en ella: el arquitecto, la constructora, el proveedor y el cliente.
+        ARQuentina lleva la cuenta de una obra en pesos y en dólares, y le muestra lo mismo a todos:
+        al arquitecto, a la constructora, al proveedor y al cliente. Desde el celular, parado en la
+        obra.
       </p>
 
       <div className="mt-7 flex flex-col gap-2 sm:flex-row">
         {/* forceRedirectUrl y no la variable de entorno: adónde va alguien
             después de entrar es parte de la app, no de la configuración. */}
         <SignUpButton forceRedirectUrl="/obras">
-          <button className={`${BOTON.grande} sm:w-auto sm:px-7`}>Crear una cuenta</button>
+          <button className={`${BOTON.grande} sm:w-auto sm:px-7`}>Crear mi primera obra</button>
         </SignUpButton>
         <SignInButton forceRedirectUrl="/obras">
           <button className={`${BOTON.secundario} min-h-11 w-full text-[15px] sm:w-auto sm:px-7`}>
@@ -106,7 +110,7 @@ function Principio() {
       </div>
 
       <p className="mt-3 text-xs text-apagado">
-        Dos obras gratis, y el primer mes con todo.
+        Dos obras gratis, para siempre. El primer mes, con todo.
       </p>
 
       <TarjetaDeObra />
@@ -175,6 +179,34 @@ function Titulo({ rotulo, children }: { rotulo: string; children: React.ReactNod
   gastan pasándolos a pesos, y si el sistema convierte solo, el número que
   queda no es el que figura en el resumen del banco.
 */
+const DESORDEN = [
+  ['El grupo de WhatsApp', 'La factura está arriba de 200 mensajes y abajo de tres audios.'],
+  ['El Excel', 'Lo tiene uno solo, en su compu, y la última versión nunca es la que te mandaron.'],
+  ['Los dólares', 'Se cambiaron a 1.180. ¿O a 1.210? El que hizo el cambio se acuerda hasta marzo.'],
+];
+
+function Desorden() {
+  return (
+    <section className={`${COLUMNA} py-12 sm:py-16`}>
+      <Titulo rotulo="Antes">Hoy la obra está en tres lugares a la vez.</Titulo>
+
+      <dl className="mt-7 space-y-3">
+        {DESORDEN.map(([donde, que]) => (
+          <div key={donde} className="border-l-2 border-linea pl-4">
+            <dt className="ancho-titulo text-[15px] font-semibold">{donde}</dt>
+            <dd className="mt-0.5 text-[13px] leading-relaxed text-apagado">{que}</dd>
+          </div>
+        ))}
+      </dl>
+
+      <p className="mt-7 max-w-md text-sm leading-relaxed">
+        Después llega la pregunta del cliente y hay que reconstruir tres meses de memoria. No es que
+        falte orden: falta un solo lugar donde la plata quede anotada cuando se gasta.
+      </p>
+    </section>
+  );
+}
+
 function DosMonedas() {
   return (
     <Franja>
@@ -329,7 +361,7 @@ function Final() {
         {/* forceRedirectUrl y no la variable de entorno: adónde va alguien
             después de entrar es parte de la app, no de la configuración. */}
         <SignUpButton forceRedirectUrl="/obras">
-          <button className={`${BOTON.grande} sm:w-auto sm:px-7`}>Crear una cuenta</button>
+          <button className={`${BOTON.grande} sm:w-auto sm:px-7`}>Crear mi primera obra</button>
         </SignUpButton>
         <SignInButton forceRedirectUrl="/obras">
           <button className={`${BOTON.secundario} min-h-11 w-full text-[15px] sm:w-auto sm:px-7`}>
