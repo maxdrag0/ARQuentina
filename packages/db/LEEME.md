@@ -24,6 +24,8 @@ que parametriza sola.
 | `008-invitacion-por-link.sql` | el link al mail, sin contraseña |
 | `009-planilla.sql` | la planilla de dos hojas |
 | `010-soporte-administra.sql` | soporte administra la obra que abrió, por una hora |
+| `011-topes-de-texto.sql` | cuánto puede medir cada texto que escribe la gente |
+| `012-cupo-de-ia.sql` | `importaciones` cuenta también las fotos, y es el contador del cupo |
 
 Se corren en orden y no se editan una vez aplicadas: lo que cambia va en una
 migración nueva.
@@ -49,6 +51,11 @@ migración nueva.
 Los permisos. `es_admin_efectivo()` y `obras_administradas()` están acá para
 que la API y las políticas de RLS las usen, pero **quién puede hacer qué se
 decide en `packages/core`**, con tests que corren sin base de datos.
+
+Desde la migración 011 la base también impone cuánto puede medir cada texto
+que escribe la gente —descripciones, conceptos, nombres de obra, motivos—. No
+está en el formulario solamente porque la importación recibe la lista armada
+por el navegador: el tope de la pantalla no la toca, y el de la base sí.
 
 Con una excepción, desde la migración 010: `es_admin_efectivo()` también da
 verdadero cuando soporte abrió esa obra hace menos de una hora, dejando el

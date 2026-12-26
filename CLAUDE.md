@@ -71,6 +71,7 @@ Plan gratis y plan pago. **Sin publicidad**, decidido: deja centavos y ataca lo 
 - **Entrar a una obra como miembro nunca tiene límite** ni cuesta plata.
 - **Al dejar de pagar se suspende, no se borra.** Quedan administrables las 2 obras más viejas; el resto se congela (se ven enteras, no se escribe nada). Volver a pagar descongela todo. **Nada se reactiva solo**: traer una obra de vuelta es una elección explícita y ese lugar queda tomado 30 días.
 - **El cobro es siempre por la web**, con Mercado Pago. Adentro de la app no hay botón de comprar, ni link, ni precio: eso evita la comisión de 15% a 30% de Apple y Google y pasa revisión sin discusión. Cuando alguien choca con el límite, la app lo dice y el link va por mail.
+- **Las interpretaciones de la IA tienen cupo por cuenta y por mes**, y se cuentan en la tabla `importaciones`: tres en el plan gratis, doscientas en el pago. Se anota el PEDIDO antes de llamar a Gemini, no la confirmación, porque lo que se paga es la llamada. Leer una planilla de Excel **no** gasta cupo: eso se lee acá, sin IA. El número vive en `planes.ts` y lo decide `puedeInterpretar`.
 - **Lo que cuesta plata es WhatsApp, no la IA.** Meta da 1.000 respuestas del bot gratis por mes **por número de la empresa**, no por usuario: se agotan a los 50 usuarios. Por eso el bot completo y el audio van en el plan pago.
 - **Al arrancar todo corre en planes gratis** (Vercel Hobby, Neon, Clerk, R2) y cuesta el dominio. Vercel Pro entra el día que se cobra la primera suscripción. iOS se posterga: Android y web primero.
 
