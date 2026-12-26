@@ -5,7 +5,7 @@ Dos listas que no se mezclan.
 - **«Decime qué está pendiente»** → solo la primera parte: lo que se puede hacer ahora.
 - **«Decime TODOS los pendientes»** → también los diferidos del final.
 
-Última revisión: 24 de diciembre de 2026 (segunda del día).
+Última revisión: 26 de diciembre de 2026, después de la auditoría.
 
 ---
 
@@ -17,11 +17,10 @@ En orden de lo que más destraba.
 |---|---|---|
 | **Los textos de interfaz afuera de los componentes** | nada | Es la regla del CLAUDE.md que el código todavía no cumple. Hoy están escritos adentro de cada pantalla, y ya son veinte archivos |
 | **Las rutas de la API** | nada | Es el prerrequisito de la app de celular. La web habla con la base directo, y Expo no puede |
-| **El panel de soporte** | nada | Reusar lo de `microservicios` y `lavadero-ecommerce` |
 | **Guardar la foto del comprobante** | dónde guardarla | El campo `importaciones.imagen_path` está listo y vacío: hoy la foto se lee y se tira. Hace falta un lugar donde poner los archivos (Vercel Blob o similar) |
-| **Guardar qué importación creó cada cosa** | nada | La tabla `importaciones` existe y la pantalla de importar todavía no escribe en ella. Sin eso, el panel no puede decir cuántas llamadas a la IA costó un usuario |
 | **Atar el material comprado al egreso** | decisión | `materiales.movimiento_id` existe y no se usa. Marcar algo como comprado no lo liga a la plata que salió |
 | **La barra de % ejecutado de los mockups** | decisión | Falta definir qué cuenta como presupuesto y como gastado cuando hay cambios de moneda |
+| **Apagarle el segundo factor a alguien desde soporte** | nada | Si una persona pierde el teléfono, hoy no hay forma de devolverle la cuenta. Tiene que quedar anotado en `soporte_acciones`, como todo lo que hace soporte |
 | **La app de celular (Expo)** | las rutas de la API | Después de la web, como se decidió |
 | **Probar la transcripción y la interpretación de verdad** | clave de Gemini | Hoy están testeadas contra un cliente falso. La planilla de Excel anda igual sin clave |
 | **El webhook de WhatsApp** | número de prueba de Meta | **Max lo dejó para después (23/12/2026).** No se toca hasta que avise |
@@ -41,6 +40,8 @@ En orden de lo que más destraba.
 | Foto de una factura | Lee el comprobante y propone un egreso para revisar. Falta la clave de Gemini |
 | Invitar gente | Link con token, que vence en siete días y se quema al usarlo |
 | Mi cuenta | Cargar y cambiar el teléfono. El 0 y el 15 se sacan solos |
+| **El panel de soporte** | Obras, usuarios, planes y registro, con segundo factor y motivo escrito para entrar a una obra ajena |
+| **Cookies** | Las de la sesión no se piden; las de preferencias sí, y rechazarlas borra lo que había |
 | La paleta de los mockups | Colores, tipografía y tamaños de los diseños originales, vistos a 375 px con datos reales |
 
 ## Lo que depende de vos
@@ -49,7 +50,7 @@ En orden de lo que más destraba.
 |---|---|---|
 | **Clave de Gemini** | transcribir audios e interpretar listas | en Google AI Studio. **Con facturación activa en el proyecto**: la cuota gratis entrena con lo que le mandás y por acá pasan datos de clientes |
 | **Cuenta de Meta Business** | el número de prueba destraba el bot entero | diferido por Max el 23/12/2026 |
-| **Cuenta de Vercel** | que el cliente pueda abrirla desde su celular | es lo único que falta para mostrarla afuera |
+| **El claim de la instancia de producción de Clerk** | que el panel de soporte abra en producción | cuando crees la instancia de producción hay que volver a cargar `metadata = {{user.public_metadata}}`. No se copia de la de desarrollo. Si falta, el panel no abre para nadie |
 | **Probar el formulario** | encontrar lo que yo no veo | creá una obra de verdad y contame qué molesta |
 | **Abrir las planillas en Excel de verdad** | confirmar que el archivo que generamos abre bien | están en tu Escritorio: `ARQuentina-tareas.xlsx` y `ARQuentina-materiales.xlsx`. El lector y el escritor están probados uno contra el otro, pero Excel de verdad no lo puedo abrir yo |
 
@@ -60,6 +61,7 @@ En orden de lo que más destraba.
 | Base de datos | Neon, migrada. Las 34 comprobaciones del esquema pasan |
 | Autenticación | Clerk, aplicación `arquentina`. Se registra con email + teléfono; el nombre de usuario se sacó el 23/12/2026 |
 | Dominio | `arquentina.com`, comprado en Porkbun el 23/12/2026 |
+| Vercel | proyecto creado, repositorio `maxdrag0/ARQuentina` privado, variables cargadas salvo la de Gemini |
 | Transcripción | Gemini, detrás de la interfaz `Transcriptor`. El de Groq queda escrito por si su login vuelve a andar |
 | Sin señal | cargar un movimiento se encola en los dos planes; el modo offline completo es pago |
 | Publicidad | no se implementa |
