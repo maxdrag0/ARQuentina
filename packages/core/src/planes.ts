@@ -132,6 +132,69 @@ export function puedePromoverAAdmin(
   );
 }
 
+/*
+  Cuánta gente entra a una obra.
+
+  El número estaba en la tabla de planes y no lo miraba nadie: una obra del
+  plan gratis podía tener veinte miembros. Se cuenta la gente que ya está más
+  las invitaciones sin usar, porque si no el tope se saltea mandando cinco
+  links de una y esperando.
+
+  Se mira el plan de quien invita. Una obra puede tener más de un
+  administrador con planes distintos, y el que paga es el que amplía: la
+  alternativa sería que el plan de un tercero le abra la puerta a esta obra.
+*/
+export function puedeSumarGente(
+  plan: Plan,
+  miembros: number,
+  invitacionesAbiertas: number,
+): Resultado {
+  const ocupados = miembros + invitacionesAbiertas;
+  if (plan.maxMiembrosPorObra === null || ocupados < plan.maxMiembrosPorObra) return si;
+  return no(
+    'limite_miembros',
+    `En esta obra ya hay ${ocupados} ${ocupados === 1 ? 'lugar ocupado' : 'lugares ocupados'} y el plan ` +
+      `${plan.codigo} llega hasta ${plan.maxMiembrosPorObra}. Dando de baja una invitación sin usar ` +
+      'se libera un lugar, o se amplía el plan desde tu cuenta en la web.',
+  );
+}
+
+/*
+  Cuántos administradores tiene una obra.
+
+  Es distinto del límite de obras por persona: ese mira cuántas administra el
+  otro, este mira cuántos hay acá adentro. Los dos tienen que dar, y hasta
+  ahora solo se controlaba el primero.
+*/
+export function puedeSumarAdmin(plan: Plan, adminsDeLaObra: number): Resultado {
+  if (plan.maxAdminsPorObra === null || adminsDeLaObra < plan.maxAdminsPorObra) return si;
+  return no(
+    'limite_admins',
+    `Esta obra ya tiene ${adminsDeLaObra} ` +
+      `${adminsDeLaObra === 1 ? 'administrador' : 'administradores'} y el plan ${plan.codigo} ` +
+      'llega hasta ' + plan.maxAdminsPorObra + '. Ampliá tu plan desde tu cuenta en la web.',
+  );
+}
+
+/*
+  El cupo de la IA.
+
+  Interpretar una lista escrita a mano y leer una factura de una foto son las
+  dos cosas que le cuestan plata a ARQuentina cada vez que alguien las usa.
+  El número estaba en la tabla de planes desde el principio y no lo controlaba
+  nadie: con la clave de Gemini activa, una cuenta gratis podía gastar sin
+  techo. Se cuenta por cuenta y por mes de calendario.
+*/
+export function puedeInterpretar(plan: Plan, usadasEsteMes: number): Resultado {
+  if (plan.importacionesPorMes === null || usadasEsteMes < plan.importacionesPorMes) return si;
+  return no(
+    'limite_interpretaciones',
+    `Este mes ya usaste las ${plan.importacionesPorMes} interpretaciones del plan ${plan.codigo}. ` +
+      'Podés cargar la lista a mano o con la planilla, que no tienen límite, o ampliar tu plan ' +
+      'desde tu cuenta en la web.',
+  );
+}
+
 export function puedeTomarElSlot(m: Membresia, ahora: Date): Resultado {
   if (m.slotTomadoEn === null) return si;
   const pasados = diasEntre(m.slotTomadoEn, ahora);

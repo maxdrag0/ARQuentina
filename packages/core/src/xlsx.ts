@@ -85,21 +85,53 @@ export function leerPlanilla(bytes: Uint8Array): string[][] {
   return leerHojas(bytes)[0]!.filas;
 }
 
+/*
+  Abrir el zip sin gastar la memoria que el archivo pida.
+
+  El tope se controla DOS veces y las dos hacen falta:
+
+  1. En `filter`, que fflate llama con los datos del índice del zip antes de
+     descomprimir cada cosa. Ahí está `originalSize`, que es cuánto dice el
+     archivo que va a pesar. Sumándolo entrada por entrada, una bomba zip se
+     rechaza sin descomprimir ni un byte.
+
+  2. Después, sobre lo que realmente salió. El índice lo escribe quien armó el
+     archivo, así que puede mentir: declarar un kilobyte y traer un giga. El
+     segundo chequeo es el que no se le puede mentir.
+
+  Esto estaba al revés y era un agujero de verdad: el tope existía pero corría
+  después de `unzipSync`, o sea después de gastar la memoria que se quería
+  evitar. Medido: un zip de 390 KB alojaba 401 MB antes de que saltara el
+  error. Con el tope de 5 MB que acepta el formulario, eso daba varios giga —
+  suficiente para voltear una función de Vercel con una subida.
+*/
 function abrir(bytes: Uint8Array): Record<string, Uint8Array> {
   let archivos: Record<string, Uint8Array>;
+  let declarado = 0;
+
   try {
-    archivos = unzipSync(bytes);
-  } catch {
+    archivos = unzipSync(bytes, {
+      filter: (archivo) => {
+        declarado += archivo.originalSize;
+        if (declarado > MAXIMO_DESCOMPRIMIDO) {
+          throw new PlanillaIlegible('La planilla es demasiado grande.', 'muy_grande');
+        }
+        return true;
+      },
+    });
+  } catch (e) {
+    /* El tope es un rechazo nuestro, no un zip ilegible: no hay que taparlo. */
+    if (e instanceof PlanillaIlegible) throw e;
     throw new PlanillaIlegible(
       'No pudimos abrir el archivo. ¿Seguro que es una planilla de Excel?',
       'no_es_zip',
     );
   }
 
-  let total = 0;
+  let real = 0;
   for (const contenido of Object.values(archivos)) {
-    total += contenido.length;
-    if (total > MAXIMO_DESCOMPRIMIDO) {
+    real += contenido.length;
+    if (real > MAXIMO_DESCOMPRIMIDO) {
       throw new PlanillaIlegible('La planilla es demasiado grande.', 'muy_grande');
     }
   }

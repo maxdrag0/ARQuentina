@@ -9,6 +9,8 @@ import {
 
   leerHojas,
   leerLibroDePlanilla,
+  limitesDe,
+  puedeInterpretar,
   revisar,
   type ClaseImportacion,
   type ItemPropuesto,
@@ -17,7 +19,9 @@ import { ErrorDeImportacion, TEXTO_MAXIMO, interpreteDeGemini } from '@arquentin
 import {
   agregarMateriales,
   agregarTareas,
+  interpretacionesDelMes,
   obraPara,
+  registrarInterpretacion,
   rubrosPara,
 } from '@arquentina/db';
 import { usuarioActual } from '@/lib/sesion';
@@ -58,6 +62,26 @@ async function obraDeAdmin(obraId: string) {
 }
 
 /*
+  La misma puerta, más el cupo de la IA.
+
+  Interpretar cuesta plata cada vez, así que el límite del plan se mira ANTES
+  de llamar: después ya se pagó. Se cuenta la llamada y no lo que la persona
+  terminó guardando, porque lo que se cobra es la llamada.
+*/
+async function conCupoDeIa(obraId: string) {
+  const quien = await obraDeAdmin(obraId);
+  if ('error' in quien) return quien;
+
+  const puede = puedeInterpretar(
+    limitesDe(quien.usuario, new Date()),
+    await interpretacionesDelMes(quien.usuario.id),
+  );
+  if (!puede.ok) return { error: puede.mensaje };
+
+  return quien;
+}
+
+/*
   Una lista pegada o pasada como archivo de texto.
 
   Esto sí llama a la IA, y por eso cuesta plata: lo que llega es lo que salió
@@ -69,7 +93,7 @@ export async function leerTexto(
   clase: ClaseImportacion,
   texto: string,
 ): Promise<Propuesta> {
-  const quien = await obraDeAdmin(obraId);
+  const quien = await conCupoDeIa(obraId);
   if ('error' in quien) return { error: quien.error };
 
   const limpio = texto.trim();
@@ -93,6 +117,19 @@ export async function leerTexto(
   }
 
   const rubros = await rubrosPara(obraId);
+
+  /*
+    Se anota antes de llamar. Si se anotara después, una llamada que se corta
+    a la mitad saldría gratis del cupo habiéndose pagado igual.
+  */
+  await registrarInterpretacion({
+    obraId,
+    clase,
+    origen: 'texto',
+    textoCrudo: limpio,
+    creadaPor: quien.usuario.id,
+    modelo: 'gemini',
+  });
 
   try {
     const importacion = await interpreteDeGemini({ apiKey: clave })({
@@ -250,13 +287,31 @@ export async function confirmar(
 
   const cuantos: Partial<Record<ClaseImportacion, number>> = {};
 
-  for (const grupo of grupos) {
+  /*
+    Los grupos son dos —tareas y materiales— y vienen armados por el navegador.
+    Esta función es una dirección de servidor, así que lo que llega no pasó por
+    la pantalla de revisión necesariamente: sin este corte, una llamada podía
+    traer mil grupos de cinco mil renglones cada uno.
+  */
+  for (const grupo of grupos.slice(0, 2)) {
     const limpios = grupo.items
       .map((i) => ({ ...i, descripcion: i.descripcion.trim() }))
       .filter((i) => i.descripcion.length > 0)
       .slice(0, MAXIMO_DE_FILAS);
 
     if (limpios.length === 0) continue;
+
+    /*
+      El mismo tope que la pantalla de agregar a mano. La base lo impone con
+      una restricción desde la migración 011; esto está para poder decirlo con
+      palabras en vez de mostrar un error de Postgres.
+    */
+    const larga = limpios.find((i) => i.descripcion.length > 500);
+    if (larga) {
+      return {
+        error: `Hay un renglón de ${larga.descripcion.length} caracteres. El máximo son 500: partilo en varios.`,
+      };
+    }
 
     try {
       cuantos[grupo.clase] =

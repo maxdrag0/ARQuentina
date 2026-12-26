@@ -228,3 +228,59 @@ describe('las letras de las columnas', () => {
     }
   });
 });
+
+/*
+  Bombas zip.
+
+  Esto no es un caso hipotético: el tope de 20 MB existía desde el principio
+  pero corría DESPUÉS de `unzipSync`, o sea después de gastar la memoria que
+  quería evitar. Medido con `probar-bomba.mjs`: 390 KB de archivo alojaban
+  401 MB antes de que saltara el error.
+
+  Las dos de acá abajo son las dos formas de la misma bomba. La honesta
+  declara en el índice del zip lo que pesa, y se frena mirando ese número. La
+  que miente declara mil bytes y trae cien megas, que es exactamente lo que
+  evade un tope que solo mire lo declarado: para esa hace falta el segundo
+  chequeo, sobre lo que realmente salió.
+*/
+describe('planillas preparadas para hacer daño', () => {
+  /*
+    Un zip chiquito que al abrirlo pesa 30 MB: arriba del tope de 20 y abajo
+    de lo que tarda en comprimirse una vez. Se arma una sola vez porque
+    comprimir treinta megas de ceros no es gratis ni en una prueba.
+  */
+  const bomba = zipSync({
+    '[Content_Types].xml': new Uint8Array(0),
+    'relleno.bin': new Uint8Array(30 * 1024 * 1024),
+  });
+
+  it('rechaza una bomba que declara lo que pesa', () => {
+    try {
+      leerPlanilla(bomba);
+      expect.unreachable('tendría que haber tirado PlanillaIlegible');
+    } catch (e) {
+      expect(e).toBeInstanceOf(PlanillaIlegible);
+      expect((e as PlanillaIlegible).motivo).toBe('muy_grande');
+    }
+  });
+
+  it('no se la puede colar mintiendo el tamaño en el índice del zip', () => {
+    const bytes = Uint8Array.from(bomba);
+    const v = new DataView(bytes.buffer);
+    let tocados = 0;
+    for (let i = 0; i < bytes.length - 30; i++) {
+      const firma = v.getUint32(i, true);
+      /* El tamaño descomprimido va en el encabezado local y en el índice. */
+      if (firma === 0x04034b50) { v.setUint32(i + 22, 1024, true); tocados++; }
+      if (firma === 0x02014b50) { v.setUint32(i + 24, 1024, true); tocados++; }
+    }
+    expect(tocados).toBeGreaterThan(0);
+
+    /* Da igual con qué motivo lo rechace: lo que importa es que no pase. */
+    expect(() => leerPlanilla(bytes)).toThrow(PlanillaIlegible);
+  });
+
+  it('un archivo que no es un zip no revienta, avisa', () => {
+    expect(() => leerPlanilla(strToU8('esto es un .txt renombrado'))).toThrow(PlanillaIlegible);
+  });
+});

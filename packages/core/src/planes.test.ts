@@ -7,7 +7,10 @@ import {
   obrasAdministradas,
   puedeBajarDeAdmin,
   puedeCrearObra,
+  puedeInterpretar,
   puedePromoverAAdmin,
+  puedeSumarAdmin,
+  puedeSumarGente,
   puedeTomarElSlot,
   suspenderPorBajaDePlan,
   type Membresia,
@@ -206,5 +209,82 @@ describe('rol efectivo', () => {
   });
   it('sin membresía tampoco', () => {
     expect(esAdminEfectivo(null)).toBe(false);
+  });
+});
+
+describe('el cupo de interpretaciones de la IA', () => {
+  const gratis = limites('gratis');
+  const pago = limites('pago');
+
+  it('deja pasar mientras queden', () => {
+    expect(puedeInterpretar(gratis, 0).ok).toBe(true);
+    expect(puedeInterpretar(gratis, 2).ok).toBe(true);
+  });
+
+  it('corta justo en el límite del plan, no uno después', () => {
+    expect(gratis.importacionesPorMes).toBe(3);
+    expect(puedeInterpretar(gratis, 3).ok).toBe(false);
+    expect(puedeInterpretar(gratis, 4).ok).toBe(false);
+  });
+
+  it('el plan pago tiene su propio techo, más alto', () => {
+    expect(puedeInterpretar(pago, 199).ok).toBe(true);
+    expect(puedeInterpretar(pago, 200).ok).toBe(false);
+  });
+
+  it('cuando corta, dice las dos salidas que no cuestan plata', () => {
+    const r = puedeInterpretar(gratis, 3);
+    expect(r.ok).toBe(false);
+    if (!r.ok) {
+      expect(r.mensaje).toContain('a mano');
+      expect(r.mensaje).toContain('planilla');
+    }
+  });
+
+  /* Un plan sin tope (si algún día existe) no tiene que romper la cuenta. */
+  it('sin tope deja pasar siempre', () => {
+    expect(puedeInterpretar({ ...gratis, importacionesPorMes: null }, 9999).ok).toBe(true);
+  });
+});
+
+describe('cuánta gente y cuántos administradores entran', () => {
+  const gratis = limites('gratis');
+  const pago = limites('pago');
+
+  it('el plan gratis llega a tres lugares', () => {
+    expect(gratis.maxMiembrosPorObra).toBe(3);
+    expect(puedeSumarGente(gratis, 2, 0).ok).toBe(true);
+    expect(puedeSumarGente(gratis, 3, 0).ok).toBe(false);
+  });
+
+  it('una invitación sin usar ya ocupa el lugar', () => {
+    /* Si no contara, mandar tres links de una saltearía el tope. */
+    expect(puedeSumarGente(gratis, 1, 2).ok).toBe(false);
+    expect(puedeSumarGente(gratis, 0, 3).ok).toBe(false);
+  });
+
+  it('el plan pago no tiene tope de gente', () => {
+    expect(pago.maxMiembrosPorObra).toBe(null);
+    expect(puedeSumarGente(pago, 400, 50).ok).toBe(true);
+  });
+
+  it('en el plan gratis la obra tiene un solo administrador', () => {
+    expect(gratis.maxAdminsPorObra).toBe(1);
+    expect(puedeSumarAdmin(gratis, 0).ok).toBe(true);
+    expect(puedeSumarAdmin(gratis, 1).ok).toBe(false);
+  });
+
+  it('el plan pago no tiene tope de administradores', () => {
+    expect(puedeSumarAdmin(pago, 25).ok).toBe(true);
+  });
+
+  it('los mensajes dicen el singular y el plural como corresponde', () => {
+    const uno = puedeSumarAdmin(gratis, 1);
+    expect(uno.ok).toBe(false);
+    if (!uno.ok) expect(uno.mensaje).toContain('1 administrador y');
+
+    const varios = puedeSumarAdmin({ ...gratis, maxAdminsPorObra: 2 }, 2);
+    expect(varios.ok).toBe(false);
+    if (!varios.ok) expect(varios.mensaje).toContain('2 administradores');
   });
 });

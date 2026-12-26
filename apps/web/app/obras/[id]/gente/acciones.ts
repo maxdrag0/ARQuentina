@@ -6,12 +6,19 @@ import {
   cuantasAdministra,
   hacerAdministrador,
   invitar,
+  invitacionesDe,
+  miembrosDe,
   obraPara,
   quitarMiembro,
   revocarInvitacion,
   usuarioPorId,
 } from '@arquentina/db';
-import { limitesDe, puedePromoverAAdmin } from '@arquentina/core';
+import {
+  limitesDe,
+  puedePromoverAAdmin,
+  puedeSumarAdmin,
+  puedeSumarGente,
+} from '@arquentina/core';
 import { usuarioActual } from '@/lib/sesion';
 
 export interface Resultado {
@@ -38,7 +45,8 @@ async function comoAdmin(obraId: string) {
   if (!obra.esAdmin) {
     return { error: 'Solo los administradores de la obra pueden hacer esto.' } as const;
   }
-  return { usuarioId: usuario.id } as const;
+  /* El usuario entero y no solo el id: los topes del plan se miran sobre su fila. */
+  return { usuarioId: usuario.id, usuario } as const;
 }
 
 export async function crearInvitacion(_previo: Resultado, datos: FormData): Promise<Resultado> {
@@ -53,6 +61,18 @@ export async function crearInvitacion(_previo: Resultado, datos: FormData): Prom
     contrario sería prometer un control que no hacemos.
   */
   if (email && !email.includes('@')) return { error: 'Ese no parece un mail.' };
+
+  /*
+    El tope del plan. Cuenta la gente que ya está más las invitaciones sin
+    usar: si contara solo la gente, mandar cinco links de una lo saltearía.
+  */
+  const [gente, abiertas] = await Promise.all([miembrosDe(obraId), invitacionesDe(obraId)]);
+  const hayLugar = puedeSumarGente(
+    limitesDe(quien.usuario, new Date()),
+    gente.length,
+    abiertas.length,
+  );
+  if (!hayLugar.ok) return { error: hayLugar.mensaje };
 
   try {
     const invitacion = await invitar(obraId, quien.usuarioId, email || null);
@@ -98,6 +118,18 @@ export async function promover(obraId: string, aQuien: string): Promise<Resultad
     await cuantasAdministra(otro.id),
   );
   if (!puede.ok) return { error: puede.mensaje };
+
+  /*
+    Y cuántos administradores soporta ESTA obra, que es otro número: el de
+    arriba mira cuántas obras administra el otro, este mira cuántos hay acá.
+    Los dos tienen que dar.
+  */
+  const gente = await miembrosDe(obraId);
+  const cabe = puedeSumarAdmin(
+    limitesDe(quien.usuario, new Date()),
+    gente.filter((g) => g.rol === 'admin').length,
+  );
+  if (!cabe.ok) return { error: cabe.mensaje };
 
   try {
     const pudo = await hacerAdministrador(obraId, aQuien, quien.usuarioId);

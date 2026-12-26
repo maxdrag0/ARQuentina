@@ -5,12 +5,24 @@ import { redirect } from 'next/navigation';
 import {
   aCentavos,
   aDecimalSQL,
+  limitesDe,
   montoEscribible,
+  puedeInterpretar,
   type EgresoPropuesto,
 } from '@arquentina/core';
 import { ImagenInvalida, lectorDeGemini } from '@arquentina/ia';
-import { NoEsAdministrador, crearMovimiento, obraPara, rubrosPara } from '@arquentina/db';
+import {
+  NoEsAdministrador,
+  crearMovimiento,
+  interpretacionesDelMes,
+  obraPara,
+  registrarInterpretacion,
+  rubrosPara,
+} from '@arquentina/db';
 import { usuarioActual } from '@/lib/sesion';
+
+/** Lo máximo que puede pesar la foto de un comprobante. */
+const PESO_MAXIMO_DE_FOTO = 8 * 1024 * 1024;
 
 export interface EstadoDeLectura {
   error?: string;
@@ -45,6 +57,17 @@ export async function leer(
     return { error: 'Solo los administradores de la obra pueden cargar egresos.' };
   }
 
+  /*
+    Leer una foto le cuesta plata a ARQuentina cada vez, igual que interpretar
+    una lista escrita a mano, así que comparten el cupo del plan. Se mira antes
+    de llamar porque después ya se pagó.
+  */
+  const puede = puedeInterpretar(
+    limitesDe(usuario, new Date()),
+    await interpretacionesDelMes(usuario.id),
+  );
+  if (!puede.ok) return { error: puede.mensaje };
+
   const clave = process.env.GEMINI_API_KEY;
   if (!clave) {
     /*
@@ -61,9 +84,26 @@ export async function leer(
   if (!(archivo instanceof File) || archivo.size === 0) {
     return { error: 'Elegí una foto del comprobante.' };
   }
+  /*
+    El navegador ya la achica a unos 400 KB antes de subirla, así que esto no
+    lo ve nadie usando la app. Está para el pedido armado a mano, que se saltea
+    ese paso: Gemini cobra la imagen por resolución.
+  */
+  if (archivo.size > PESO_MAXIMO_DE_FOTO) {
+    return { error: 'La foto pesa demasiado. Sacala de nuevo con menos resolución.' };
+  }
 
   const imagen = new Uint8Array(await archivo.arrayBuffer());
   const rubros = await rubrosPara(obraId);
+
+  await registrarInterpretacion({
+    obraId,
+    clase: 'materiales',
+    origen: 'foto',
+    textoCrudo: null,
+    creadaPor: usuario.id,
+    modelo: 'gemini',
+  });
 
   try {
     const leido = await lectorDeGemini({ apiKey: clave })({
