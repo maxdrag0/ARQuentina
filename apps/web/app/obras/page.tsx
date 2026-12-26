@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { obrasDe, type ObraEnLista } from '@arquentina/db';
 import { formatear, nombreDelTipo } from '@arquentina/core';
 import { BOTON, Pantalla, ROTULO, Vacio } from '@/components/ui';
+import { BotonNuevaObra } from './boton-nueva';
 import { MenuDeCuenta } from '@/components/menu-de-cuenta';
 import { redirect } from 'next/navigation';
 import { usuarioActual } from '@/lib/sesion';
@@ -64,21 +65,13 @@ async function Contenido() {
             <h1 className="ancho-titulo text-[24px] font-semibold leading-none">Mis obras</h1>
             <p className="mt-1.5 text-xs text-apagado">Hola, {usuario.nombre}</p>
           </div>
-          <Link href="/obras/nueva" className={`${BOTON.principal} shrink-0`}>
-            Crear obra
-          </Link>
+          <BotonNuevaObra />
         </div>
 
         {!usuario.telefonoOk && <FaltaElTelefono />}
 
         {obras.length === 0 ? (
-          <Vacio
-            accion={
-              <Link href="/obras/nueva" className={BOTON.principal}>
-                Crear una obra
-              </Link>
-            }
-          >
+          <Vacio>
             Todavía no tenés ninguna obra. Creá la primera con su dirección y su presupuesto, e
             invitá a quienes trabajen en ella.
           </Vacio>

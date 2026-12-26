@@ -2,9 +2,21 @@ import { SignUp } from '@clerk/nextjs';
 import { Suspense } from 'react';
 import Link from 'next/link';
 
+/*
+  Entra sin scroll.
+
+  La pantalla medía más que la ventana en una notebook: el título arriba, la
+  tarjeta de Clerk, y abajo otro link de volver que decía lo mismo que el de
+  arriba. Se fue el de abajo, el alto va en `dvh` —que en el celular descuenta
+  la barra del navegador, cosa que `vh` no hace— y el relleno se achica en
+  pantallas bajas.
+
+  `forceRedirectUrl` manda a Mis obras y no al home: quien acaba de entrar
+  quiere ver sus obras, no leer de nuevo qué es ARQuentina.
+*/
 export default function Pagina() {
   return (
-    <div className="flex min-h-screen flex-col items-center justify-center gap-5 px-4 py-10">
+    <div className="flex min-h-dvh flex-col items-center justify-center gap-3 px-4 py-4 sm:gap-4 sm:py-6">
       {/* Clerk no pone salida: quien llegó por curiosidad quedaba encerrado
           en el login, con el botón de atrás del navegador como única opción. */}
       <Link
@@ -15,9 +27,10 @@ export default function Pagina() {
         ARQuentina
       </Link>
       <Suspense>
-        {/* Los colores de Clerk se atan a la paleta para que la pantalla de
-            Crear una cuenta no se sienta de otra aplicación. */}
+        {/* Los colores de Clerk se atan a la paleta para que no se sienta de
+            otra aplicación. */}
         <SignUp
+          forceRedirectUrl="/obras"
           appearance={{
             variables: {
               colorPrimary: '#17252C',
@@ -32,10 +45,6 @@ export default function Pagina() {
           }}
         />
       </Suspense>
-
-      <Link href="/" className="text-xs text-apagado underline underline-offset-2 hover:text-tinta">
-        Volver a ARQuentina
-      </Link>
     </div>
   );
 }

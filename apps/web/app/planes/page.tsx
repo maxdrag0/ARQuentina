@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import { SignUpButton } from '@clerk/nextjs';
-import { DIAS_DE_ESPERA, DIAS_DE_PRUEBA, limites } from '@arquentina/core';
+import { DIAS_DE_PRUEBA, limites } from '@arquentina/core';
 import { COLUMNA, Encabezado, Pie } from '@/components/publico';
 import { BOTON, ROTULO } from '@/components/ui';
 
@@ -95,8 +95,7 @@ export default function Planes() {
 
         <Cuadro />
         <Prueba />
-        <SiDejasDePagar />
-        <ComoSePaga />
+        <Empezar />
       </main>
       <Pie />
     </>
@@ -157,56 +156,20 @@ function Prueba() {
       </h2>
       <p className="mt-3 max-w-md text-[15px] leading-relaxed text-apagado">
         Cualquier cuenta nueva arranca con {DIAS_DE_PRUEBA} días de plan pago, sin poner una
-        tarjeta. Cuando se terminan, la cuenta queda en gratis: no se corta nada de golpe ni se
-        cobra sin que lo hayas elegido.
+        tarjeta.
       </p>
     </section>
   );
 }
 
-/*
-  Lo que pasa cuando alguien deja de pagar, dicho antes de que pase.
-
-  Es la pregunta que frena a cualquiera que lleve plata en una app, y la
-  respuesta es buena: no se borra nada. Esconderla hasta la letra chica solo
-  hace que se la imaginen peor de lo que es.
-*/
-function SiDejasDePagar() {
-  const dos = limites('gratis').maxObrasAdministradas ?? 2;
-
-  return (
-    <section className={`${COLUMNA} py-10`}>
-      <h2 className="ancho-titulo text-[22px] font-semibold leading-tight sm:text-[26px]">
-        Si dejás de pagar no se borra nada
-      </h2>
-      <div className="mt-4 space-y-3 text-[15px] leading-relaxed text-apagado">
-        <p>
-          Quedan administrables las {dos} obras más viejas. Las demás se congelan: se siguen viendo
-          enteras —presupuesto, movimientos, tareas, materiales— pero no se escribe nada en ellas.
-        </p>
-        <p>
-          El dueño de la obra la sigue viendo igual. Que el estudio deje de pagarnos no es motivo
-          para esconderle los números a su cliente.
-        </p>
-        <p>
-          Volver a pagar descongela todo de una vez. Nada se reactiva solo: traer una obra de vuelta
-          lo elegís vos, y ese lugar queda tomado {DIAS_DE_ESPERA} días para que no se puedan rotar
-          diez obras por dos lugares.
-        </p>
-      </div>
-    </section>
-  );
-}
-
-function ComoSePaga() {
+function Empezar() {
   return (
     <section className={`${COLUMNA} py-10 pb-16`}>
       <h2 className="ancho-titulo text-[22px] font-semibold leading-tight sm:text-[26px]">
-        Se paga por la web
+        Empezá por la primera obra
       </h2>
       <p className="mt-3 max-w-md text-[15px] leading-relaxed text-apagado">
-        Con Mercado Pago, desde acá. Adentro de la app no hay botón de comprar: cuando chocás con un
-        límite, la app te lo dice y el link te llega por mail.
+        El primer mes tenés todas las funciones. No hace falta poner tarjeta.
       </p>
 
       <div className="mt-7">

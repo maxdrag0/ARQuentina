@@ -25,7 +25,7 @@ export default function Home() {
         <Desorden />
         <DosMonedas />
         <ComoSeCarga />
-        <QuienVeQue />
+        <ElCliente />
         <Final />
       </main>
       <Pie />
@@ -247,7 +247,7 @@ const FORMAS = [
 function ComoSeCarga() {
   return (
     <section className={`${COLUMNA} py-12 sm:py-16`}>
-      <Titulo rotulo="Cargar sin tipear">Cuarenta materiales no se cargan de a uno.</Titulo>
+      <Titulo rotulo="Cargar sin tipear">Cargá todo de una.</Titulo>
 
       <p className="mt-4 max-w-md text-sm leading-relaxed text-apagado">
         Nada entra a la obra sin que alguien lo mire. Las tres formas terminan en la misma pantalla
@@ -266,29 +266,20 @@ function ComoSeCarga() {
   );
 }
 
-function QuienVeQue() {
+function ElCliente() {
   return (
     <Franja>
       <div className={COLUMNA}>
-        <Titulo rotulo="Quién ve qué">Todos ven todo. Escribe el administrador.</Titulo>
+        <Titulo rotulo="Para mostrar">El cliente abre un link y ve la obra.</Titulo>
 
         <div className="mt-6 max-w-md space-y-4 text-sm leading-relaxed text-apagado-claro">
           <p>
-            Un proveedor y un cliente ven la obra entera: los saldos, en qué se gastó, qué falta
-            hacer y qué hay que comprar. Lo que cambia es quién puede tocarla, no quién puede
-            mirarla. Dar una tarea por terminada también es del administrador.
-          </p>
-          <p>
-            <strong className="font-semibold text-claro">
-              El cliente entra por un link al mail
-            </strong>
-            , sin instalar nada y sin contraseña. Es la parte que más preguntan los arquitectos: no
-            hay que explicarle a nadie cómo bajar una app.
+            Le llega al mail. Sin instalar nada y sin contraseña. Adentro ve los saldos, en qué se
+            gastó, qué falta hacer y qué hay que comprar, el mismo día que vos lo cargás.
           </p>
           <p>
             <strong className="font-semibold text-claro">Un movimiento no se borra: se anula</strong>
-            , y queda a la vista quién lo anuló y por qué. El saldo vuelve en el momento. Un libro
-            donde algo puede desaparecer sin rastro no sirve para discutir una cuenta.
+            , y queda a la vista quién lo anuló y por qué. El saldo vuelve en el momento.
           </p>
         </div>
       </div>

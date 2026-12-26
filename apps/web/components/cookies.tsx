@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState, useTransition } from 'react';
+import Link from 'next/link';
 import { decidir } from '@/app/cookies/acciones';
 import { BOTON } from '@/components/ui';
 import type { Decision } from '@arquentina/core';
@@ -8,40 +9,31 @@ import type { Decision } from '@arquentina/core';
 /*
   El cartel de cookies.
 
-  Dos cosas que casi ningún cartel hace y este sí:
+  Dos renglones y dos botones del mismo tamaño. El detalle —qué guarda cada
+  cookie, cuánto dura, cómo se cambia— está en /cookies, a un toque: quien
+  quiere saber entra, y al resto no se le tapa media pantalla con un texto
+  que no va a leer.
 
-  Los dos botones son iguales. El de aceptar no es más grande ni más lindo que
-  el de rechazar. Un cartel donde decir que no cuesta tres toques más que decir
-  que sí no está pidiendo permiso, está cansando a la gente hasta que ceda.
-
-  Y dice qué guarda cada cosa, en castellano y en una línea. "Mejoramos tu
-  experiencia" no es información: no se puede decidir sobre algo que no se
-  entiende.
-
-  Aparece solo si no hay respuesta todavía. Quien ya contestó no lo vuelve a
-  ver, y puede cambiar de idea desde su cuenta.
+  Los botones son iguales a propósito. Uno donde decir que no cuesta tres
+  toques más que decir que sí no está pidiendo permiso.
 */
 export function Cookies({ yaContesto }: { yaContesto: boolean }) {
   const [cerrado, setCerrado] = useState(false);
   const [pendiente, arrancar] = useTransition();
   const cartel = useRef<HTMLDivElement>(null);
 
-  /*
-    Mientras el cartel está, el contenido se corre para arriba lo que el
-    cartel mide.
-
-    Está fijo abajo, así que sin esto tapa el final de la pantalla: en el
-    celular eso son más de 200 px, y en la pantalla de entrar justo tapaba el
-    formulario de Clerk. No se usa una altura fija porque el texto ocupa
-    distinto según el ancho; se mide el cartel y listo.
-  */
   const visible = !yaContesto && !cerrado;
+
+  /*
+    Mientras el cartel está, el contenido se corre para arriba lo que mide.
+    Sin esto tapaba el formulario de entrar. Se mide en vez de usar una altura
+    fija porque el texto ocupa distinto según el ancho.
+  */
   useEffect(() => {
     if (!visible) return;
 
     const medir = () => {
-      const alto = cartel.current?.offsetHeight ?? 0;
-      document.body.style.paddingBottom = `${alto}px`;
+      document.body.style.paddingBottom = `${cartel.current?.offsetHeight ?? 0}px`;
     };
     medir();
 
@@ -55,11 +47,8 @@ export function Cookies({ yaContesto }: { yaContesto: boolean }) {
   if (!visible) return null;
 
   const contestar = (eleccion: Decision) => {
-    /*
-      Se cierra en el acto y se guarda de fondo. Esperar al servidor para
-      sacar un cartel que ya se respondió deja la pantalla trabada por algo
-      que a la persona no le importa.
-    */
+    /* Se cierra en el acto y se guarda de fondo: esperar al servidor para
+       sacar un cartel ya contestado traba la pantalla por nada. */
     setCerrado(true);
     arrancar(() => {
       void decidir(eleccion);
@@ -71,32 +60,21 @@ export function Cookies({ yaContesto }: { yaContesto: boolean }) {
       ref={cartel}
       role="dialog"
       aria-label="Cookies"
-      /*
-        Fijo abajo: es donde no tapa el contenido de la pantalla. En el celular
-        va al ancho entero; en pantallas grandes se corre a la izquierda y no
-        ocupa todo, que si no parece un error del sitio.
-      */
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-linea bg-papel px-4 py-3.5 shadow-[0_-2px_12px_rgba(23,37,44,0.08)] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm sm:rounded-md sm:border"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-linea bg-papel px-4 py-3 shadow-[0_-2px_12px_rgba(23,37,44,0.08)] sm:inset-x-auto sm:bottom-4 sm:left-4 sm:max-w-sm sm:rounded-md sm:border"
     >
-      <p className="ancho-titulo text-[15px] font-bold">Cookies</p>
-
-      <p className="mt-1.5 text-[13px] leading-relaxed text-apagado">
-        Para mantenerte con la sesión abierta usamos cookies que no se pueden
-        desactivar. Aparte podemos guardar cómo dejaste cada pantalla —el filtro de
-        tareas, el de materiales, si estabas mirando los movimientos anulados— para
-        que al volver esté como la dejaste.
+      <p className="text-[13px] leading-relaxed">
+        Usamos cookies para mantenerte con la sesión abierta y recordar cómo dejaste cada pantalla.{' '}
+        <Link href="/cookies" className="text-oro underline underline-offset-2">
+          Cuáles son
+        </Link>
       </p>
 
-      <p className="mt-1.5 text-[13px] leading-relaxed text-apagado">
-        No hay publicidad ni analítica. No le pasamos nada a nadie.
-      </p>
-
-      <div className="mt-3 flex gap-2">
+      <div className="mt-2.5 flex gap-2">
         <button
           type="button"
           onClick={() => contestar('todas')}
           disabled={pendiente}
-          className={`${BOTON.principal} min-h-11 flex-1`}
+          className={`${BOTON.principal} min-h-10 flex-1`}
         >
           Aceptar
         </button>
@@ -104,7 +82,7 @@ export function Cookies({ yaContesto }: { yaContesto: boolean }) {
           type="button"
           onClick={() => contestar('necesarias')}
           disabled={pendiente}
-          className={`${BOTON.secundario} min-h-11 flex-1`}
+          className={`${BOTON.secundario} min-h-10 flex-1`}
         >
           Solo las necesarias
         </button>
