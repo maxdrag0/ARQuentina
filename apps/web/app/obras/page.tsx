@@ -1,9 +1,9 @@
 import { Suspense } from 'react';
 import Link from 'next/link';
-import { UserButton } from '@clerk/nextjs';
 import { obrasDe, type ObraEnLista } from '@arquentina/db';
 import { formatear, nombreDelTipo } from '@arquentina/core';
 import { BOTON, Pantalla, ROTULO, Vacio } from '@/components/ui';
+import { MenuDeCuenta } from '@/components/menu-de-cuenta';
 import { redirect } from 'next/navigation';
 import { usuarioActual } from '@/lib/sesion';
 import { esDeSoporte } from '@/lib/soporte';
@@ -37,28 +37,32 @@ async function Contenido() {
   return (
     <>
       <header className="sticky top-0 z-10 bg-tinta text-claro">
-        <div className="mx-auto flex w-full max-w-3xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
+        <div className="mx-auto flex w-full max-w-3xl items-center gap-3 px-4 py-3 sm:px-6">
           <span className="ancho-titulo text-[15px] font-bold">ARQuentina</span>
           {/*
-            "Mi cuenta" va adentro del menú de la foto, que es donde se lo
-            busca. Clerk maneja el nombre y el mail; el teléfono es nuestro.
+            El panel de soporte va en la barra de arriba y no abajo del título:
+            no es una acción de "mis obras", es otra parte de la app. Existe
+            solo si el claim del token lo dice; a quien no es de soporte no se
+            le cuenta que el panel existe.
           */}
-          <UserButton>
-            <UserButton.MenuItems>
-              <UserButton.Link label="Mi teléfono" labelIcon={<span aria-hidden>☎</span>} href="/cuenta" />
-            </UserButton.MenuItems>
-          </UserButton>
+          <div className="ml-auto flex items-center gap-3">
+            <BotonDeSoporte />
+            <MenuDeCuenta />
+          </div>
         </div>
       </header>
 
       <Pantalla>
-        <div className="flex items-end justify-between gap-3">
+        {/*
+          El título y la acción en una sola línea, alineados por abajo. Antes
+          el botón quedaba colgado a la altura del saludo y la columna de la
+          izquierda crecía o no según quién mirara, así que las dos mitades
+          nunca estaban a la misma altura.
+        */}
+        <div className="flex items-baseline justify-between gap-3">
           <div className="min-w-0">
-            <h1 className="ancho-titulo text-[26px] font-semibold leading-none">Mis obras</h1>
-            <p className="mt-1 text-xs text-apagado">Hola, {usuario.nombre}</p>
-            {/* El botón existe solo si el claim del token lo dice. A quien no
-                es de soporte no se le cuenta que el panel existe. */}
-            <BotonDeSoporte />
+            <h1 className="ancho-titulo text-[24px] font-semibold leading-none">Mis obras</h1>
+            <p className="mt-1.5 text-xs text-apagado">Hola, {usuario.nombre}</p>
           </div>
           <Link href="/obras/nueva" className={`${BOTON.principal} shrink-0`}>
             Crear obra
@@ -195,7 +199,9 @@ async function BotonDeSoporte() {
   return (
     <Link
       href="/soporte"
-      className="mt-1.5 inline-flex items-center gap-1.5 rounded-md border border-oro px-2 py-1 text-[11px] font-semibold text-oro transition-colors hover:bg-papel-oro"
+      /* Sobre la tinta el oro de texto no llega: va el vivo, que es el que
+         los mockups usan arriba de fondo oscuro. */
+      className="inline-flex min-h-8 items-center rounded-md border border-oro-vivo/45 px-2.5 text-[11px] font-semibold text-oro-vivo transition-colors hover:border-oro-vivo hover:bg-oro-vivo/10"
     >
       Panel de soporte
     </Link>

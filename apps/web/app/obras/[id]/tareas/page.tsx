@@ -1,5 +1,4 @@
 import { Suspense } from 'react';
-import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
 import { rubrosPara, obraPara, tareasDe } from '@arquentina/db';
 import { Barra, Pantalla, Pestanias } from '@/components/ui';
@@ -58,21 +57,12 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]/tareas'>['
         <Pestanias obraId={obra.id} activa="tareas" comoSoporte={obra.comoSoporte} />
 
         {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
-        {obra.esAdmin && <Formulario obraId={obra.id} rubros={rubros} />}
         {obra.esAdmin && (
-          /*
-            El atajo a importar va al lado del formulario de a una, no
-            escondido en un menú: cargar veinte tareas de a una es el
-            trabajo que esta pantalla existe para evitar, y quien llega con
-            la lista en la mano tiene que verlo sin buscarlo.
-          */
-          <Link
-            href={`/obras/${obra.id}/tareas/importar`}
-            className="mt-2 flex items-center justify-between gap-2 rounded-md border border-dashed border-linea bg-papel px-3 py-2.5 transition-colors hover:border-oro hover:bg-papel-oro"
-          >
-            <span className="text-[13px] font-semibold">Pegar una lista o subir un Excel</span>
-            <span aria-hidden className="shrink-0 text-sm leading-none text-oro">›</span>
-          </Link>
+          <Formulario
+            obraId={obra.id}
+            rubros={rubros}
+            importarHref={`/obras/${obra.id}/tareas/importar`}
+          />
         )}
 
         <Lista

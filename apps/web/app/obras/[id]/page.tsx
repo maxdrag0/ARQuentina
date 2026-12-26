@@ -9,6 +9,7 @@ import {
   type ObraConDetalle,
 } from '@arquentina/db';
 import { Barra, Pantalla, Pestanias, ROTULO, Tarjeta } from '@/components/ui';
+import { IconoFoto, IconoMovimiento } from '@/components/iconos';
 import { usuarioActual } from '@/lib/sesion';
 import { Movimientos } from './movimientos';
 
@@ -58,10 +59,16 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
         {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
         {obra.esAdmin && (
           <div className="mt-3 flex gap-2">
-            <Atajo href={`/obras/${obra.id}/movimiento`} signo="±" color="text-oro">
+            <Atajo
+              href={`/obras/${obra.id}/movimiento`}
+              icono={<IconoMovimiento className="text-oro" />}
+            >
               Cargar movimiento
             </Atajo>
-            <Atajo href={`/obras/${obra.id}/comprobante`} signo="▣" color="text-apagado">
+            <Atajo
+              href={`/obras/${obra.id}/comprobante`}
+              icono={<IconoFoto className="text-apagado" />}
+            >
               Foto de factura
             </Atajo>
           </div>
@@ -74,29 +81,27 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
 }
 
 /*
-  Los atajos de los mockups: dos fichas de papel, ancho partido, el signo
+  Los atajos de los mockups: dos fichas de papel, ancho partido, el ícono
   arriba y el nombre abajo. Es lo que se toca apenas se abre la obra, así que
   va antes que la lista y no escondido en un menú.
+
+  44 px de alto: es de los lugares donde el dedo importa.
 */
 function Atajo({
   href,
-  signo,
-  color,
+  icono,
   children,
 }: {
   href: string;
-  signo: string;
-  color: string;
+  icono: React.ReactNode;
   children: React.ReactNode;
 }) {
   return (
     <Link
       href={href}
-      className="flex flex-1 flex-col items-center gap-1 rounded-md border border-linea bg-papel px-2 py-2.5 text-center transition-colors hover:border-apagado/40"
+      className="flex min-h-11 flex-1 flex-col items-center justify-center gap-1 rounded-md border border-linea bg-papel px-2 py-2.5 text-center transition-colors hover:border-apagado/40 active:bg-fondo"
     >
-      <span aria-hidden className={`text-base leading-none ${color}`}>
-        {signo}
-      </span>
+      {icono}
       <span className="text-[11px] font-semibold">{children}</span>
     </Link>
   );
@@ -107,9 +112,14 @@ function Atajo({
   y dólares daría un número que no existe, y convertirlos obligaría a elegir
   una cotización que cambia todos los días.
 
-  La principal va grande, que es el número al que se viene a esta pantalla. La
-  segunda va abajo, más chica pero con el mismo peso visual que en los mockups:
-  rótulo al lado del monto en vez de encima.
+  Las dos van iguales: mismo rótulo arriba, mismo tamaño de cifra, una debajo
+  de la otra separadas por una línea fina. Lo pidió Max y tiene razón de obra:
+  en una obra con presupuesto en dólares, los dólares no son el dato chico. Y
+  hacer la segunda más petisa sugiere una jerarquía que no existe —no es un
+  subtotal de la primera, es otra plata—.
+
+  Los colores sí son distintos, y eso no es decoración: oro es la moneda
+  principal, verde la segunda, ladrillo cualquiera de las dos en negativo.
 */
 function Saldos({ obra }: { obra: ObraConDetalle }) {
   if (obra.saldos.length === 0) {
@@ -120,39 +130,28 @@ function Saldos({ obra }: { obra: ObraConDetalle }) {
     );
   }
 
-  const [principal, ...resto] = obra.saldos;
-
   return (
-    <Tarjeta className="mt-3 px-4 py-3.5">
-      <p className={ROTULO}>{principal.moneda} disponibles</p>
-      {/*
-        En rojo cuando está en negativo. En una obra se paga igual y después
-        entra la plata, así que el negativo es normal — pero tiene que verse de
-        un vistazo, no leyendo el signo.
-      */}
-      <p
-        className={`ancho-cifra text-[34px] font-semibold leading-tight tabular-nums sm:text-[40px] ${
-          Number(principal.saldo) < 0 ? 'text-ladrillo' : 'text-oro'
-        }`}
-      >
-        {formatear(Number(principal.saldo), principal.moneda, { pais: obra.pais })}
-      </p>
+    <Tarjeta className="mt-3 divide-y divide-linea-suave px-4">
+      {obra.saldos.map((s, i) => {
+        const monto = Number(s.saldo);
+        /*
+          En ladrillo cuando está en negativo. En una obra se paga igual y
+          después entra la plata, así que el negativo es normal — pero tiene
+          que verse de un vistazo, no leyendo el signo.
+        */
+        const color = monto < 0 ? 'text-ladrillo' : i === 0 ? 'text-oro' : 'text-verde';
 
-      {resto.map((s) => (
-        <div
-          key={s.moneda}
-          className="mt-2.5 flex items-baseline gap-2.5 border-t border-linea-suave pt-2.5"
-        >
-          <span className={ROTULO}>{s.moneda}</span>
-          <span
-            className={`ancho-cifra text-[22px] font-semibold tabular-nums ${
-              Number(s.saldo) < 0 ? 'text-ladrillo' : 'text-verde'
-            }`}
-          >
-            {formatear(Number(s.saldo), s.moneda, { pais: obra.pais })}
-          </span>
-        </div>
-      ))}
+        return (
+          <div key={s.moneda} className="py-3">
+            <p className={ROTULO}>{s.moneda} disponibles</p>
+            <p
+              className={`ancho-cifra text-[32px] font-semibold leading-none tabular-nums sm:text-[38px] ${color}`}
+            >
+              {formatear(monto, s.moneda, { pais: obra.pais })}
+            </p>
+          </div>
+        );
+      })}
     </Tarjeta>
   );
 }

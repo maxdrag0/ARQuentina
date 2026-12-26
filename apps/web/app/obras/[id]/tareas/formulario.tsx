@@ -1,12 +1,23 @@
 'use client';
 
+import Link from 'next/link';
+
 import { paraElegir } from '@arquentina/core';
 import { useActionState, useState } from 'react';
 import type { Rubro } from '@arquentina/db';
 import { BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
 import { agregar, type Resultado } from './acciones';
 
-export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[] }) {
+export function Formulario({
+  obraId,
+  rubros,
+  importarHref,
+}: {
+  obraId: string;
+  rubros: Rubro[];
+  /** A dónde lleva "Pegar una lista". Sin esto, ese botón no existe. */
+  importarHref?: string;
+}) {
   const [estado, enviar, enviando] = useActionState<Resultado, FormData>(agregar, {});
 
   /*
@@ -29,12 +40,29 @@ export function Formulario({ obraId, rubros }: { obraId: string; rubros: Rubro[]
   const [rubroId, setRubroId] = useState('');
 
   if (!abierto) {
+    /*
+      Las dos formas de cargar, una al lado de la otra y del mismo tamaño:
+      de a una, o pegando la lista entera. Apiladas, la segunda parecía la
+      opción rara; en fila se leen como lo que son, dos caminos al mismo
+      lugar. Y se gana la altura de una fila, que en el celular es una
+      tarea más a la vista.
+    */
     return (
-      <div className="mt-4">
-        <button type="button" onClick={() => setAbierto(true)} className={BOTON.secundario}>
+      <div className="mt-4 flex gap-2">
+        <button
+          type="button"
+          onClick={() => setAbierto(true)}
+          className={`${BOTON.secundario} flex-1`}
+        >
           <span aria-hidden className="text-sm leading-none text-oro">+</span>
           Agregar una tarea
         </button>
+        {importarHref && (
+          <Link href={importarHref} className={`${BOTON.secundario} flex-1`}>
+            <span aria-hidden className="text-sm leading-none text-oro">↧</span>
+            Pegar una lista
+          </Link>
+        )}
       </div>
     );
   }
