@@ -39,11 +39,26 @@ export interface Movimiento {
 
 // ────────────────────────────────────────────────────── validar un movimiento
 
+/** Lo maximo que puede medir el concepto. Lo impone tambien la base. */
+export const CONCEPTO_MAXIMO = 300;
+
 export function validarMovimiento(mov: Movimiento, obra: MonedasDeObra): Resultado {
   const { patas, tipo } = mov;
 
   if (!mov.concepto.trim()) {
     return no('sin_concepto', 'Poné en qué se gastó o de dónde salió la plata.');
+  }
+  /*
+    El mismo tope que impone la base desde la migración 011. Está acá para
+    poder decirlo con palabras: sin esto, un concepto largo sale como un error
+    de Postgres en la cara de quien lo escribió.
+  */
+  if (mov.concepto.length > CONCEPTO_MAXIMO) {
+    return no(
+      'concepto_muy_largo',
+      'El concepto es muy largo (' + mov.concepto.length + ' caracteres, el máximo son ' +
+        CONCEPTO_MAXIMO + '). Lo que no entra va en el comprobante.',
+    );
   }
 
   if (patas.some((p) => !Number.isInteger(p.monto))) {

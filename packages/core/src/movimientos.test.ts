@@ -5,6 +5,7 @@ import {
   porcentajeEjecutado,
   saldos,
   totales,
+  CONCEPTO_MAXIMO,
   validarMovimiento,
   type Movimiento,
 } from './movimientos';
@@ -221,6 +222,38 @@ describe('la forma de un movimiento', () => {
     expect(r.ok).toBe(false);
     if (r.ok) return;
     expect(r.motivo).toBe('sin_concepto');
+  });
+
+  /*
+    El tope del concepto lo impone también la base (migración 011). Está en el
+    validador para que el rechazo llegue como una frase y no como un error de
+    Postgres.
+  */
+  it('un concepto de 300 caracteres entra', () => {
+    const r = validarMovimiento(
+      mov({
+        tipo: 'egreso',
+        concepto: 'a'.repeat(CONCEPTO_MAXIMO),
+        patas: [{ moneda: 'ARS', monto: -ars(1000) }],
+      }),
+      casaPerez,
+    );
+    expect(r.ok).toBe(true);
+  });
+
+  it('uno de 301 no, y lo dice con el número', () => {
+    const r = validarMovimiento(
+      mov({
+        tipo: 'egreso',
+        concepto: 'a'.repeat(CONCEPTO_MAXIMO + 1),
+        patas: [{ moneda: 'ARS', monto: -ars(1000) }],
+      }),
+      casaPerez,
+    );
+    expect(r.ok).toBe(false);
+    if (r.ok) return;
+    expect(r.motivo).toBe('concepto_muy_largo');
+    expect(r.mensaje).toContain(String(CONCEPTO_MAXIMO + 1));
   });
 
   it('una moneda que la obra no lleva no entra', () => {

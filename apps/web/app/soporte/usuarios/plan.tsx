@@ -105,6 +105,7 @@ function Cambio({
         <input
           id={`motivo-${usuarioId}`}
           name="motivo"
+          maxLength={500}
           required
           minLength={5}
           placeholder="Ticket 23: se le cayó el pago y ya lo regularizó"

@@ -164,6 +164,7 @@ function Invitar({ obraId }: { obraId: string }) {
         <input
           id="email"
           name="email"
+          maxLength={254}
           type="email"
           autoFocus
           className={CAMPO}

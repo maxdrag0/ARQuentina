@@ -80,9 +80,28 @@ describe('cómo se escriben los números', () => {
     expect(formatear(1234567, 'USD', casaPerez)).toBe('US$1.234.567');
   });
 
-  it('no muestra centavos salvo que se pidan', () => {
-    expect(formatear(1500.5, 'ARS', casaPerez)).toBe('$1.501');
-    expect(formatear(1500.5, 'ARS', casaPerez, { conDecimales: true })).toBe('$1.500,50');
+  /*
+    La pantalla nunca puede decir un número distinto del que está guardado.
+    Antes, 1500,50 salía como "$1.501": el formulario deja escribir centavos,
+    así que redondear en pantalla era mostrar una plata que no era la del
+    libro.
+  */
+  it('muestra los centavos cuando los hay', () => {
+    expect(formatear(1500.5, 'ARS', casaPerez)).toBe('$1.500,50');
+    expect(formatear(1234.56, 'ARS', casaPerez)).toBe('$1.234,56');
+  });
+
+  it('un monto redondo sale sin coma, que es lo normal en una obra', () => {
+    expect(formatear(25050700, 'ARS', casaPerez)).toBe('$25.050.700');
+    expect(formatear(0, 'ARS', casaPerez)).toBe('$0');
+  });
+
+  it('con conDecimales salen aunque sean ceros', () => {
+    expect(formatear(1500, 'ARS', casaPerez, { conDecimales: true })).toBe('$1.500,00');
+  });
+
+  it('un negativo con centavos también los muestra', () => {
+    expect(formatear(-1234.56, 'ARS', casaPerez)).toBe('-$1.234,56');
   });
 
   it('una moneda sin decimales no los inventa', () => {

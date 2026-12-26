@@ -3,6 +3,7 @@
 import { revalidatePath } from 'next/cache';
 import { redirect } from 'next/navigation';
 import {
+  CONCEPTO_MAXIMO,
   aCentavos,
   aDecimalSQL,
   limitesDe,
@@ -151,6 +152,13 @@ export async function confirmar(
 
   const concepto = String(datos.get('concepto') ?? '').trim();
   if (!concepto) return { error: 'Escribí qué fue la compra.', campo: 'concepto' };
+  /* Este camino no pasa por el validador de core, asi que el tope va aca. */
+  if (concepto.length > CONCEPTO_MAXIMO) {
+    return {
+      error: 'El concepto es muy largo. El máximo son ' + CONCEPTO_MAXIMO + ' caracteres.',
+      campo: 'concepto',
+    };
+  }
 
   const fecha = String(datos.get('fecha') ?? '').trim();
   if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {

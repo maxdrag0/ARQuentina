@@ -167,7 +167,13 @@ function Revision({
 
       <div>
         <label htmlFor="concepto" className={ETIQUETA}>Qué fue la compra</label>
-        <input id="concepto" name="concepto" defaultValue={egreso.concepto} className={CAMPO} />
+        <input
+          id="concepto"
+          name="concepto"
+          maxLength={300}
+          defaultValue={egreso.concepto}
+          className={CAMPO}
+        />
       </div>
 
       <div className="grid gap-4 sm:grid-cols-2">
@@ -214,7 +220,7 @@ function Revision({
         <label htmlFor="numero" className={ETIQUETA}>
           Número de comprobante <span className={APAGADO}>(opcional)</span>
         </label>
-        <input id="numero" name="numero" defaultValue={egreso.numero ?? ''} className={CAMPO} />
+        <input id="numero" name="numero" maxLength={60} defaultValue={egreso.numero ?? ''} className={CAMPO} />
       </div>
 
       {/*

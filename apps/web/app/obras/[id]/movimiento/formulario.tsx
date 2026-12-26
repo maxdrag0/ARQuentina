@@ -76,6 +76,7 @@ export function Formulario({
         <input
           id="concepto"
           name="concepto"
+          maxLength={300}
           required
           autoFocus
           className={CAMPO}

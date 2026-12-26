@@ -185,7 +185,18 @@ export interface MonedasDeObra {
   pais: string;
 }
 
-/** Sin decimales en pantalla: en una obra nadie mira los centavos. */
+/*
+  Los centavos se muestran cuando los hay.
+
+  Antes no se mostraban nunca, con el argumento de que en una obra nadie mira
+  los centavos. Es verdad para los montos redondos, que son casi todos —y por
+  eso `$25.050.700` sigue saliendo sin coma—, pero el formulario deja escribir
+  `1.234,56` y lo guarda tal cual. Mostrarlo como `$1.235` es enseñar un
+  número que no es el que está escrito en el libro.
+
+  En una app cuya promesa es que los números son serios, que la pantalla y la
+  base digan lo mismo vale más que ahorrar dos dígitos.
+*/
 /*
   Un monto, como se escribe.
 
@@ -205,7 +216,14 @@ export function formatear(
   opciones: { conDecimales?: boolean } = {},
 ): string {
   const moneda = MONEDAS[codigo];
-  const decimales = opciones.conDecimales ? (moneda?.decimales ?? 2) : 0;
+  const propios = moneda?.decimales ?? 2;
+  /*
+    `conDecimales` fuerza que salgan aunque sean ceros, para una cotización o
+    una columna donde todas las filas tienen que alinear igual. Sin forzarlo,
+    salen solo si el número los tiene.
+  */
+  const tieneCentavos = Number.isFinite(enUnidades) && !Number.isInteger(enUnidades);
+  const decimales = opciones.conDecimales || tieneCentavos ? propios : 0;
   const texto = new Intl.NumberFormat(localeDeLaObra(obra.pais), {
     style: 'currency',
     currency: codigo,

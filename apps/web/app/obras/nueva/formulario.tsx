@@ -49,7 +49,7 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
       <div>
         <label htmlFor="nombre" className={ETIQUETA}>Nombre de la obra</label>
         <input
-          id="nombre" name="nombre" required autoFocus className={CAMPO}
+          id="nombre" name="nombre" required maxLength={120} autoFocus className={CAMPO}
           placeholder="Casa Pérez"
         />
       </div>
@@ -76,13 +76,13 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
         <div className="sm:col-span-2">
           <label htmlFor="direccion" className={ETIQUETA}>Dirección</label>
           <input
-            id="direccion" name="direccion" required className={CAMPO}
+            id="direccion" name="direccion" required maxLength={200} className={CAMPO}
             placeholder="Mitre 1234"
           />
         </div>
         <div>
           <label htmlFor="ciudad" className={ETIQUETA}>Ciudad</label>
-          <input id="ciudad" name="ciudad" required className={CAMPO} placeholder="Rosario" />
+          <input id="ciudad" name="ciudad" required maxLength={80} className={CAMPO} placeholder="Rosario" />
         </div>
         <div>
           <label htmlFor="pais" className={ETIQUETA}>País</label>

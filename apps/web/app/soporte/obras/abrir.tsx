@@ -44,6 +44,7 @@ export function Abrir({
       <input
         id={`motivo-${obraId}`}
         name="motivo"
+        maxLength={500}
         required
         minLength={10}
         placeholder="Ticket 41: dice que un egreso quedó duplicado"
