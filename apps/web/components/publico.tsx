@@ -64,7 +64,7 @@ export function Pie() {
       <div
         className={`${COLUMNA} flex flex-wrap items-center justify-between gap-x-4 gap-y-2 py-6 text-xs text-apagado`}
       >
-        <span>ARQuentina · Hecho por MAD</span>
+        <span>ARQuentina · Hecho por &lt; MAD &gt;</span>
         <span>Los montos se muestran con el país de cada obra.</span>
         {/*
           El único lugar desde donde se llega a los planes. En el cuerpo de la

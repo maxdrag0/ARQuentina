@@ -43,3 +43,24 @@ export function IconoFoto({ className = '' }: { className?: string }) {
     </svg>
   );
 }
+
+/* Un micrófono. Para contar lo que pasó en la obra hablando. */
+export function IconoMicrofono({ className }: { className?: string }) {
+  return (
+    <svg
+      width="20"
+      height="20"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.6"
+      strokeLinecap="round"
+      className={className}
+      aria-hidden="true"
+    >
+      <rect x="9" y="2" width="6" height="12" rx="3" />
+      <path d="M5 11a7 7 0 0 0 14 0" />
+      <path d="M12 18v4" />
+    </svg>
+  );
+}

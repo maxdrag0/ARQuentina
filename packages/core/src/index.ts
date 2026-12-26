@@ -12,3 +12,4 @@ export * from './comprobante';
 export * from './fotos';
 export * from './importar';
 export * from './cookies';
+export * from './dictado';

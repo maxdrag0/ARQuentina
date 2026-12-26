@@ -16,7 +16,7 @@ import {
   type ObraConDetalle,
 } from '@arquentina/db';
 import { Barra, Pantalla, Pestanias, ROTULO, Tarjeta } from '@/components/ui';
-import { IconoFoto, IconoMovimiento } from '@/components/iconos';
+import { IconoFoto, IconoMicrofono, IconoMovimiento } from '@/components/iconos';
 import { usuarioActual } from '@/lib/sesion';
 import { Movimientos } from './movimientos';
 
@@ -80,6 +80,19 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
               icono={<IconoFoto className="text-apagado" />}
             >
               Foto de factura
+            </Atajo>
+          </div>
+        )}
+
+        {/*
+          Contar algo hablando va solo, debajo y al ancho entero: no es una
+          forma más de cargar un movimiento, es la que carga varias cosas de
+          clases distintas de una vez.
+        */}
+        {obra.esAdmin && (
+          <div className="mt-2">
+            <Atajo href={`/obras/${obra.id}/dictar`} icono={<IconoMicrofono className="text-oro" />}>
+              Contar algo hablando
             </Atajo>
           </div>
         )}
