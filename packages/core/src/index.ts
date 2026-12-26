@@ -11,3 +11,4 @@ export * from './planilla';
 export * from './comprobante';
 export * from './fotos';
 export * from './importar';
+export * from './cookies';

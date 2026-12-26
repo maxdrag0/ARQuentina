@@ -4,6 +4,7 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatear, formatearFecha } from '@arquentina/core';
 import type { MovimientoEnLista, ObraConDetalle } from '@arquentina/db';
 import { BOTON, CAMPO } from '@/components/ui';
+import { guardarPreferencia } from '@/app/cookies/acciones';
 import { anular } from './acciones';
 
 /*
@@ -43,10 +44,13 @@ export function Movimientos({
   obra,
   movimientos,
   puedeAnular,
+  verAnuladosInicial,
 }: {
   obra: ObraConDetalle;
   movimientos: MovimientoEnLista[];
   puedeAnular: boolean;
+  /* Si la última vez los estabas mirando, y aceptaste esa cookie. */
+  verAnuladosInicial: boolean;
 }) {
   const [seleccion, setSeleccion] = useState<ReadonlySet<string>>(new Set());
   const [abierto, setAbierto] = useState<string | null>(null);
@@ -62,7 +66,7 @@ export function Movimientos({
     dato sigue estando, a un toque de distancia, que es donde tiene que estar
     algo que se mira cuando alguien pregunta y no todos los días.
   */
-  const [verAnulados, setVerAnulados] = useState(false);
+  const [verAnulados, setVerAnulados] = useState(verAnuladosInicial);
   const [recienAnule, setRecienAnule] = useState(0);
 
   /*
@@ -134,7 +138,11 @@ export function Movimientos({
         {anulados > 0 ? (
           <button
             type="button"
-            onClick={() => setVerAnulados((v) => !v)}
+            onClick={() => {
+              const ahora = !verAnulados;
+              setVerAnulados(ahora);
+              void guardarPreferencia({ anulados: ahora });
+            }}
             className="text-[11px] text-oro hover:underline"
           >
             {verAnulados

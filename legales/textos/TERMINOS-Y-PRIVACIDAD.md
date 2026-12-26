@@ -361,7 +361,30 @@ servicios de pago. **ARQuentina no recolecta ni almacena números de tarjeta ni
 credenciales bancarias.** Recibe de dicho proveedor únicamente la constancia de
 la operación y los datos necesarios para la facturación.
 
-### 2.6. Datos que no se recolectan
+### 2.6. Cookies y tecnologías similares
+
+ARQuentina utiliza cookies de dos clases y ninguna con finalidad publicitaria
+ni de elaboración de perfiles.
+
+**Cookies técnicas o necesarias.** Mantienen abierta la sesión del Usuario y
+permiten identificarlo entre una pantalla y la siguiente. Sin ellas el servicio
+no puede prestarse, de modo que no están sujetas a consentimiento. Las instala
+el proveedor de autenticación por cuenta de ARQuentina.
+
+**Cookies de preferencias.** Registran el estado en que el Usuario dejó cada
+pantalla —el filtro aplicado en la lista de tareas, el de la lista de
+materiales y si se encontraban visibles los movimientos anulados— con el único
+objeto de restituirlo en el acceso siguiente. **Su instalación requiere el
+consentimiento previo del Usuario**, que se solicita mediante un aviso al
+primer acceso y puede revocarse en cualquier momento desde la pantalla "Mi
+cuenta". Revocado el consentimiento, las cookies ya instaladas se eliminan.
+
+Ninguna de las cookies descriptas transmite información a terceros con fines
+distintos de los enunciados, ni permite el seguimiento del Usuario fuera de
+ARQuentina. En caso de incorporarse cookies de finalidad distinta a las
+previstas, se recabará nuevamente el consentimiento.
+
+### 2.7. Datos que no se recolectan
 
 ARQuentina no recolecta datos sensibles en los términos del artículo 2 de la
 Ley 25.326. El Usuario se obliga a abstenerse de cargarlos.

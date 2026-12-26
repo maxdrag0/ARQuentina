@@ -1,7 +1,14 @@
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import Link from 'next/link';
 import { notFound, redirect } from 'next/navigation';
-import { formatear, formatearFecha, nombreDelTipo } from '@arquentina/core';
+import {
+  COOKIE_PREFERENCIAS,
+  formatear,
+  formatearFecha,
+  leerPreferencias,
+  nombreDelTipo,
+} from '@arquentina/core';
 import {
   movimientosDe,
   obraPara,
@@ -40,7 +47,10 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
   const obra = await obraPara(id, usuario.id);
   if (!obra) notFound();
 
-  const movimientos = await movimientosDe(obra.id);
+  const [movimientos, prefs] = await Promise.all([
+    movimientosDe(obra.id),
+    cookies().then((tarro) => leerPreferencias(tarro.get(COOKIE_PREFERENCIAS)?.value)),
+  ]);
 
   return (
     <>
@@ -74,7 +84,12 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
           </div>
         )}
 
-        <Movimientos obra={obra} movimientos={movimientos} puedeAnular={obra.esAdmin} />
+        <Movimientos
+          obra={obra}
+          movimientos={movimientos}
+          puedeAnular={obra.esAdmin}
+          verAnuladosInicial={prefs.anulados ?? false}
+        />
       </Pantalla>
     </>
   );

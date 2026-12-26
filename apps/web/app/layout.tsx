@@ -1,8 +1,10 @@
+import { Suspense } from 'react';
 import { ClerkProvider } from '@clerk/nextjs';
 import { esES } from '@clerk/localizations';
 import type { Metadata } from 'next';
 import { Archivo } from 'next/font/google';
 import './globals.css';
+import { CartelDeCookies } from '@/components/cartel-de-cookies';
 
 /*
   Archivo es la tipografía de los mockups. Se trae con el eje de ancho (`wdth`)
@@ -27,7 +29,15 @@ export default function RootLayout({ children }: LayoutProps<'/'>) {
       <body className="min-h-full flex flex-col font-sans">
         {/* Clerk en castellano: las pantallas de entrar y registrarse son las
             primeras que ve alguien, y llegaban en inglés. */}
-        <ClerkProvider localization={esES}>{children}</ClerkProvider>
+        <ClerkProvider localization={esES}>
+          {children}
+
+          {/* En su propio Suspense: lee una cookie, y eso vuelve dinámico lo
+              que lo rodea. Acá adentro, la home sigue siendo estática. */}
+          <Suspense fallback={null}>
+            <CartelDeCookies />
+          </Suspense>
+        </ClerkProvider>
       </body>
     </html>
   );

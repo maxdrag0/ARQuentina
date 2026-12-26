@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from 'react';
 import { escribirCantidad } from '@arquentina/core';
 import type { Material } from '@arquentina/db';
 import { BOTON, Error_, FILTRO, Seccion, Vacio } from '@/components/ui';
+import { guardarPreferencia } from '@/app/cookies/acciones';
 import { borrar, marcar } from './acciones';
 
 type Filtro = 'pendientes' | 'comprados';
@@ -22,12 +23,15 @@ export function Lista({
   obraId,
   materiales,
   esAdmin,
+  filtroInicial,
 }: {
   obraId: string;
   materiales: Material[];
   esAdmin: boolean;
+  /* Cómo dejaste esta pantalla la última vez, si aceptaste esa cookie. */
+  filtroInicial: Filtro;
 }) {
-  const [filtro, setFiltro] = useState<Filtro>('pendientes');
+  const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
   const [error, setError] = useState<string | null>(null);
   /*
     Eliminar pregunta una vez. El botón queda al lado del que marca comprado y
@@ -90,7 +94,12 @@ export function Lista({
         <button
           type="button"
           aria-pressed={filtro === 'pendientes'}
-          onClick={() => setFiltro('pendientes')}
+          onClick={() => {
+            setFiltro('pendientes');
+            empezar(() => {
+              void guardarPreferencia({ materiales: 'pendientes' });
+            });
+          }}
           className={FILTRO(filtro === 'pendientes')}
         >
           Por comprar <span className="tabular-nums opacity-55">{pendientes.length}</span>
@@ -98,7 +107,12 @@ export function Lista({
         <button
           type="button"
           aria-pressed={filtro === 'comprados'}
-          onClick={() => setFiltro('comprados')}
+          onClick={() => {
+            setFiltro('comprados');
+            empezar(() => {
+              void guardarPreferencia({ materiales: 'comprados' });
+            });
+          }}
           className={FILTRO(filtro === 'comprados')}
         >
           Comprados <span className="tabular-nums opacity-55">{comprados.length}</span>

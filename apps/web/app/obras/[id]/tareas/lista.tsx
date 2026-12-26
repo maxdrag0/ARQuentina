@@ -4,6 +4,7 @@ import { useOptimistic, useState, useTransition } from 'react';
 import { diaEn, formatearFecha } from '@arquentina/core';
 import type { Tarea } from '@arquentina/db';
 import { BOTON, FILTRO, Seccion, Vacio, Error_ } from '@/components/ui';
+import { guardarPreferencia } from '@/app/cookies/acciones';
 import { borrar, marcar } from './acciones';
 
 type Filtro = 'pendientes' | 'terminadas' | 'todas';
@@ -40,6 +41,7 @@ export function Lista({
   esAdmin,
   miNombre,
   pais,
+  filtroInicial,
 }: {
   obraId: string;
   tareas: Tarea[];
@@ -47,12 +49,18 @@ export function Lista({
   miNombre: string;
   /* Para decir qué día se terminó una tarea en la hora de la obra, no en UTC. */
   pais: string;
+  /* Cómo dejaste esta pantalla la última vez, si aceptaste esa cookie. */
+  filtroInicial: Filtro;
 }) {
   /*
     Por defecto se ven las pendientes: en la obra la pregunta es "qué falta",
     no "qué hicimos". Lo hecho se consulta cuando alguien discute.
+
+    Si la persona aceptó las cookies de preferencias, arranca como la dejó. El
+    valor viene del servidor y no se lee acá para que la pantalla no parpadee
+    mostrando un filtro y cambiando al otro.
   */
-  const [filtro, setFiltro] = useState<Filtro>('pendientes');
+  const [filtro, setFiltro] = useState<Filtro>(filtroInicial);
   const [error, setError] = useState<string | null>(null);
   const [, empezar] = useTransition();
 
@@ -139,7 +147,13 @@ export function Lista({
             key={valor}
             type="button"
             aria-pressed={filtro === valor}
-            onClick={() => setFiltro(valor)}
+            onClick={() => {
+              setFiltro(valor);
+              /* De fondo. Si no aceptó las cookies, la acción no guarda nada. */
+              empezar(() => {
+                void guardarPreferencia({ tareas: valor });
+              });
+            }}
             className={FILTRO(filtro === valor)}
           >
             {texto} <span className="tabular-nums opacity-55">{cuantas[valor]}</span>

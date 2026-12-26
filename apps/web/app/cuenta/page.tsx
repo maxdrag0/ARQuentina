@@ -2,6 +2,9 @@ import { Suspense } from 'react';
 import { redirect } from 'next/navigation';
 import { escribirTelefono } from '@arquentina/core';
 import { Barra, Pantalla, ROTULO, Tarjeta } from '@/components/ui';
+import { cookies } from 'next/headers';
+import { COOKIE_DECISION, type Decision } from '@arquentina/core';
+import { Cookies } from './cookies';
 import { usuarioActual } from '@/lib/sesion';
 import { Telefono } from './telefono';
 
@@ -42,6 +45,8 @@ async function Contenido() {
         </p>
       </Tarjeta>
 
+      <CookiesDeLaCuenta />
+
       <Telefono
         guardado={usuario.telefono}
         guardadoEscrito={usuario.telefono ? escribirTelefono(usuario.telefono) : null}
@@ -49,4 +54,12 @@ async function Contenido() {
       />
     </Pantalla>
   );
+}
+
+/* La cookie se lee acá y no en el componente para que no parpadee. */
+async function CookiesDeLaCuenta() {
+  const valor = (await cookies()).get(COOKIE_DECISION)?.value;
+  const decision: Decision | null =
+    valor === 'todas' || valor === 'necesarias' ? valor : null;
+  return <Cookies decision={decision} />;
 }

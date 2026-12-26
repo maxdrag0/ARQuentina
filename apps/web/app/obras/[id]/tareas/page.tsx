@@ -1,7 +1,9 @@
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { rubrosPara, obraPara, tareasDe } from '@arquentina/db';
 import { Barra, Pantalla, Pestanias } from '@/components/ui';
+import { COOKIE_PREFERENCIAS, leerPreferencias } from '@arquentina/core';
 import { usuarioActual } from '@/lib/sesion';
 import { Formulario } from './formulario';
 import { Lista } from './lista';
@@ -39,6 +41,8 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]/tareas'>['
     mira, es un viaje a la base menos en una pantalla que se abre parado en
     la obra con una raya de señal.
   */
+  const prefs = leerPreferencias((await cookies()).get(COOKIE_PREFERENCIAS)?.value);
+
   const [tareas, rubros] = await Promise.all([
     tareasDe(obra.id),
     obra.esAdmin ? rubrosPara(obra.id) : Promise.resolve([]),
@@ -70,6 +74,7 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]/tareas'>['
           tareas={tareas}
           esAdmin={obra.esAdmin}
           miNombre={usuario.nombre}
+          filtroInicial={prefs.tareas ?? 'pendientes'}
           pais={obra.pais}
         />
       </Pantalla>

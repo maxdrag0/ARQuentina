@@ -1,7 +1,9 @@
 import { Suspense } from 'react';
+import { cookies } from 'next/headers';
 import { notFound, redirect } from 'next/navigation';
 import { materialesDe, obraPara, rubrosPara } from '@arquentina/db';
 import { Barra, Pantalla, Pestanias } from '@/components/ui';
+import { COOKIE_PREFERENCIAS, leerPreferencias } from '@arquentina/core';
 import { usuarioActual } from '@/lib/sesion';
 import { Formulario } from './formulario';
 import { Lista } from './lista';
@@ -42,6 +44,8 @@ async function Contenido({
     formulario, y quien solo mira no lo ve. Un viaje a la base menos en una
     pantalla que se abre parado en el corralón.
   */
+  const prefs = leerPreferencias((await cookies()).get(COOKIE_PREFERENCIAS)?.value);
+
   const [materiales, rubros] = await Promise.all([
     materialesDe(obra.id),
     obra.esAdmin ? rubrosPara(obra.id) : Promise.resolve([]),
@@ -79,7 +83,12 @@ async function Contenido({
           </p>
         )}
 
-        <Lista obraId={obra.id} materiales={materiales} esAdmin={obra.esAdmin} />
+        <Lista
+          obraId={obra.id}
+          materiales={materiales}
+          esAdmin={obra.esAdmin}
+          filtroInicial={prefs.materiales ?? 'pendientes'}
+        />
       </Pantalla>
     </>
   );
