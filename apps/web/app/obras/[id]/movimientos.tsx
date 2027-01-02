@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { formatear, formatearFecha } from '@arquentina/core';
-import type { MovimientoEnLista, ObraConDetalle } from '@arquentina/db';
+import type { MarcaDePresupuesto, MovimientoEnLista, ObraConDetalle } from '@arquentina/db';
 import { BOTON, CAMPO } from '@/components/ui';
 import { guardarPreferencia } from '@/app/cookies/acciones';
 import { anular } from './acciones';
@@ -45,13 +45,22 @@ export function Movimientos({
   movimientos,
   puedeAnular,
   verAnuladosInicial,
+  marcas,
 }: {
   obra: ObraConDetalle;
   movimientos: MovimientoEnLista[];
   puedeAnular: boolean;
   /* Si la última vez los estabas mirando, y aceptaste esa cookie. */
   verAnuladosInicial: boolean;
+  /*
+    De qué presupuesto se descuenta cada egreso, para quien puede verlo.
+    Vienen solo las que a esta persona le corresponden: la consulta las filtra
+    adentro del SQL. A quien no tiene acceso le llega una lista vacía y sus
+    egresos se dibujan como cualquier otro.
+  */
+  marcas: MarcaDePresupuesto[];
 }) {
+  const marcaDe = new Map(marcas.map((x) => [x.movimientoId, x.nombre]));
   const [seleccion, setSeleccion] = useState<ReadonlySet<string>>(new Set());
   const [abierto, setAbierto] = useState<string | null>(null);
   const [preguntando, setPreguntando] = useState<string[] | null>(null);
@@ -205,6 +214,7 @@ export function Movimientos({
                 onAbrir={(abrilo) => setAbierto(abrilo ? m.id : null)}
                 onMarcar={() => alternar(m.id)}
                 onAnular={() => setPreguntando([m.id])}
+                presupuesto={marcaDe.get(m.id) ?? null}
               />
             );
           })}
@@ -258,6 +268,7 @@ function Renglon({
   onAbrir,
   onMarcar,
   onAnular,
+  presupuesto,
 }: {
   movimiento: MovimientoEnLista;
   obra: ObraConDetalle;
@@ -270,6 +281,8 @@ function Renglon({
   onAbrir: (abrilo: boolean) => void;
   onMarcar: () => void;
   onAnular: () => void;
+  /** De qué presupuesto se descuenta, o null si no se descuenta o no lo ves. */
+  presupuesto: string | null;
 }) {
   const [dx, setDx] = useState(0);
   const gesto = useRef<{
@@ -466,6 +479,19 @@ function Renglon({
             de baja es información. Los saldos sí lo ignoran.
           */}
           {anulado && motivo && <p className="mt-0.5 text-[11px] text-ladrillo">Anulado: {motivo}</p>}
+
+          {/*
+            De qué presupuesto se descuenta. Solo aparece si esta persona puede
+            ver ese presupuesto: el libro lo ve toda la obra y esto no. Para
+            quien no tiene acceso, la fila se dibuja sin esta línea y no hay
+            nada que le diga que falta algo.
+          */}
+          {presupuesto && (
+            <p className="mt-1 inline-flex max-w-full items-center gap-1 rounded-xs border border-oro-suave bg-papel-oro px-1.5 py-0.5 text-[10px] font-semibold text-oro">
+              <span aria-hidden>↳</span>
+              <span className="truncate">{presupuesto}</span>
+            </p>
+          )}
         </div>
 
         {/*

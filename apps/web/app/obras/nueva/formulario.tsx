@@ -163,6 +163,29 @@ export function Formulario({ paisInicial }: { paisInicial: string }) {
         )}
       </div>
 
+      {/*
+        Los presupuestos del arquitecto, que no son el dinero disponible de
+        arriba: son lo que cada rubro va a costar. Son privados de quien crea la
+        obra, así que la pregunta va acá y no en la pantalla que ve todo el
+        mundo. Tildado, al crear la obra se abre la pantalla para cargarlos.
+      */}
+      <div className="border-t border-linea-suave pt-4">
+        <label className="flex min-h-11 cursor-pointer items-start gap-2.5">
+          <input
+            type="checkbox"
+            name="cargarPresupuestos"
+            value="si"
+            className="mt-0.5 size-4 accent-oro"
+          />
+          <span>
+            <span className="block text-[13px] font-semibold">Cargar mis presupuestos</span>
+            <span className="mt-0.5 block text-xs leading-relaxed text-apagado">
+              Plomería, electricidad, honorarios: lo que cuesta cada uno y lo que queda. Solo
+              los ves vos, salvo que decidas mostrárselos a alguien.
+            </span>
+          </span>
+        </label>
+      </div>
       <div className="flex items-center gap-2 border-t border-linea-suave pt-4">
         <button
           type="submit" disabled={enviando}

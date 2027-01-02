@@ -47,6 +47,13 @@ export interface MovimientoNuevo {
   comprobante: string | null;
   patas: PataNueva[];
   creadoPor: string;
+  /*
+    De qué presupuesto se descuenta, si se descuenta de alguno. Solo en los
+    egresos. Entra en la misma transacción que el movimiento a propósito: con
+    dos llamadas, una falla entre medio dejaría el egreso cargado y sin marca,
+    y nadie se enteraría salvo mirando el presupuesto.
+  */
+  presupuestoId?: string | null;
 }
 
 /*
@@ -89,6 +96,25 @@ export async function crearMovimiento(datos: MovimientoNuevo): Promise<string> {
       `,
     ),
   ];
+
+  /*
+    La imputación lleva sus dos permisos adentro del insert, igual que todo lo
+    demás: administrar la obra y ver ESE presupuesto. Si no pasa, no se inserta
+    la fila y el egreso queda cargado sin marca, que es lo correcto: la plata
+    salió igual.
+  */
+  if (datos.presupuestoId) {
+    consultas.push(s`
+      insert into presupuesto_imputaciones (movimiento_id, presupuesto_id, creado_por)
+        select ${movId}, p.id, ${datos.creadoPor}
+          from presupuestos p
+         where p.id = ${datos.presupuestoId}
+           and p.obra_id = ${datos.obraId}
+           and p.eliminado_en is null
+           and es_admin_efectivo(p.obra_id, ${datos.creadoPor}::uuid)
+           and ve_presupuesto(p.id, ${datos.creadoPor}::uuid);
+    `);
+  }
 
   await s.transaction(consultas);
   return movId;

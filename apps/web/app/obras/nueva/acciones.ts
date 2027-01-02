@@ -87,6 +87,15 @@ export async function crear(
     creadaPor: usuario.id,
   });
 
+  /*
+    Si dijo que quiere cargar sus presupuestos, va derecho ahí. Preguntarlo acá
+    y no después es lo que pidió Max: el momento en que alguien sabe lo que
+    cuesta cada rubro es cuando está armando la obra, no tres pantallas más
+    tarde. Y queda en el formulario, no en un cartel que haya que ir a buscar.
+  */
+  if (String(datos.get('cargarPresupuestos') ?? '') === 'si') {
+    redirect(`/obras/${id}/presupuestos`);
+  }
   redirect(`/obras/${id}`);
 }
 

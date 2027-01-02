@@ -8,3 +8,4 @@ export * from './tareas';
 export * from './miembros';
 export * from './soporte';
 export * from './importaciones';
+export * from './presupuestos';

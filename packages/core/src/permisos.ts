@@ -20,6 +20,7 @@ export type Accion =
   | 'invitar'
   | 'nombrarAdmin'
   | 'archivarObra'
+  | 'administrarPresupuestos'
   | 'botConsultar'
   | 'botEscribir';
 
@@ -62,6 +63,21 @@ export function puede(accion: Accion, ctx: Contexto): Resultado {
   if (!esAdminEfectivo(m)) return CONGELADA;
 
   switch (accion) {
+    /*
+      Los presupuestos son del creador de la obra, no de quien la administra.
+      Un administrador invitado no los crea ni les carga adicionales, y sin
+      acceso dado a mano tampoco los ve. El permiso de ver es de cada
+      presupuesto y vive en presupuestos.ts: acá solo está el de administrar,
+      que es de la obra entera.
+    */
+    case 'administrarPresupuestos':
+      return ctx.esCreador
+        ? si
+        : no(
+            'solo_quien_la_creo',
+            'Los presupuestos son de quien creó la obra. Pedile que te dé acceso.',
+          );
+
     case 'archivarObra':
       return ctx.esCreador
         ? si

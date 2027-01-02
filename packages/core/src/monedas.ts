@@ -251,7 +251,12 @@ export function configuracionValida(principal: string, secundaria: string | null
   return si;
 }
 
-export const monedasDeLaObra = (o: MonedasDeObra): string[] =>
+/*
+  Las monedas que lleva la obra. Pide solo las dos y no `MonedasDeObra` entero
+  porque el país decide cómo se escriben los números, no cuáles valen: pedirlo
+  obligaba a inventar un país en cada lugar que solo quiere la lista.
+*/
+export const monedasDeLaObra = (o: Pick<MonedasDeObra, 'principal' | 'secundaria'>): string[] =>
   o.secundaria === null ? [o.principal] : [o.principal, o.secundaria];
 
 /*

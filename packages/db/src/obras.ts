@@ -178,6 +178,12 @@ export async function crearObra(datos: ObraNueva): Promise<string> {
 
 export interface ObraConDetalle extends ObraEnLista {
   creadaEn: Date;
+  /*
+    Si la obra la creó quien pregunta. No es lo mismo que administrarla: los
+    presupuestos y archivar la obra son del creador, y un administrador
+    invitado no los toca.
+  */
+  esCreador: boolean;
   /** La está mirando soporte y no alguien de la obra. La pantalla avisa. */
   comoSoporte: boolean;
 }
@@ -214,6 +220,7 @@ export async function obraPara(
     select o.id, o.nombre, o.tipo::text, o.direccion, o.ciudad, o.pais,
            o.moneda_principal, o.moneda_secundaria, o.creada_en,
            es_admin_efectivo(o.id, ${usuarioId}::uuid) as es_admin,
+           o.creada_por = ${usuarioId}::uuid as es_creador,
            m.usuario_id is null as como_soporte,
            coalesce((
              select json_agg(json_build_object('moneda', s.moneda,
@@ -256,6 +263,7 @@ export async function obraPara(
     materialesPendientes: f.materiales_pendientes,
     materialesComprados: f.materiales_comprados,
     creadaEn: new Date(f.creada_en),
+    esCreador: f.es_creador,
     comoSoporte: f.como_soporte,
   };
 }
@@ -322,6 +330,11 @@ export async function obraParaSoporte(obraId: string): Promise<ObraVistaPorSopor
       que la interfaz esconde detrás de `esAdmin` queda escondido también acá.
     */
     esAdmin: false,
+    /*
+      Tampoco es el creador, aunque la obra sea de quien sea: de eso cuelgan los
+      presupuestos, que son privados de quien creó la obra. Soporte no los ve.
+    */
+    esCreador: false,
     saldos: f.saldos,
     tareasPendientes: f.tareas_pendientes,
     tareasHechas: f.tareas_hechas,

@@ -104,6 +104,23 @@ Esto es lo que vale la pena. **Prueba que la base rechaza lo que decimos que rec
 | **Los materiales** | 1,5 bolsas no; 2,5 y 2,125 m³ sí; 12,755 m² no, porque el m² llega a dos; 1,25 tn sí |
 | **Las cuentas** | una normal con plan pago y sin vencimiento no; una de cortesía sin vencimiento sí; la cortesía no vence nunca; una prueba vencida cae a gratis; `cuentas_que_pagan` deja afuera la cortesía y la prueba |
 
+### Los presupuestos (migración 013)
+
+`probar-presupuestos.mjs` prueba 49 cosas contra la base, y casi todas son de permiso:
+ahí es donde vive, adentro del SQL de cada consulta. Probarlo en TypeScript no diría
+nada —lo que hay que ver es que la base le niegue la fila a quien no corresponde,
+aunque llame a la función directamente—.
+
+```powershell
+npx tsx probar-presupuestos.mjs
+```
+
+Las dos funciones que manda todo: `ve_presupuesto(presupuesto, usuario)` en el `where`
+de cada lectura, `administra_presupuestos(obra, usuario)` en el de cada escritura.
+
+Los saldos no son columnas. La vista `presupuesto_saldos` los calcula cada vez, así que
+anular un egreso imputado devuelve el saldo del presupuesto sin que nadie lo toque.
+
 Los triggers diferidos se fuerzan con `set constraints all immediate`, porque si no saltarían recién al commit y acá no hay commit.
 
 **Corré esto después de tocar cualquier migración.** No está en `npm test` a propósito: necesita una base viva y los tests no.

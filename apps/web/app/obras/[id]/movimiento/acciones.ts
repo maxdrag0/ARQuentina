@@ -53,6 +53,18 @@ export async function cargar(
   const rubroId = texto(datos, 'rubroId') || null;
   const comprobante = texto(datos, 'comprobante') || null;
 
+  /*
+    De qué presupuesto se descuenta. Solo en los egresos: un ingreso mete plata
+    y un cambio de moneda no gasta en nada, así que ninguno de los dos tiene de
+    dónde descontar.
+
+    Acá no se chequea si esta persona puede verlo. Lo hace el insert, con
+    `ve_presupuesto` en su propio `where`: si no puede, la fila de la imputación
+    no entra y el egreso se carga igual, sin marca. Que la plata haya salido es
+    verdad de todos modos.
+  */
+  const presupuestoId = tipo === 'egreso' ? texto(datos, 'presupuestoId') || null : null;
+
   const monedas = { principal: obra.monedaPrincipal, secundaria: obra.monedaSecundaria };
 
   let patas: Pata[];
@@ -115,6 +127,7 @@ export async function cargar(
       comprobante,
       patas: patas.map((p) => ({ moneda: p.moneda, monto: aDecimalSQL(p.monto, p.moneda) })),
       creadoPor: usuario.id,
+      presupuestoId,
     });
   } catch (e) {
     if (e instanceof NoEsAdministrador) return malo(e.message);

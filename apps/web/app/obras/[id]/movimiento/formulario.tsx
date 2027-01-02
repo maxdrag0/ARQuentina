@@ -1,8 +1,8 @@
 'use client';
 
 import { useActionState, useState } from 'react';
-import { MONEDAS, paraElegir } from '@arquentina/core';
-import type { Rubro } from '@arquentina/db';
+import { MONEDAS, formatear, paraElegir } from '@arquentina/core';
+import type { PresupuestoParaElegir, Rubro } from '@arquentina/db';
 import { BOTON, CAMPO, ETIQUETA, Error_ } from '@/components/ui';
 import { cargar, type EstadoDelFormulario } from './acciones';
 
@@ -13,16 +13,28 @@ export function Formulario({
   principal,
   secundaria,
   rubros,
+  presupuestos,
+  pais,
   hoy,
 }: {
   obraId: string;
   principal: string;
   secundaria: string | null;
   rubros: Rubro[];
+  /** Los que esta persona puede ver. Vacío: el bloque no se dibuja. */
+  presupuestos: PresupuestoParaElegir[];
+  pais: string;
   hoy: string;
 }) {
   const [estado, enviar, enviando] = useActionState<EstadoDelFormulario, FormData>(cargar, {});
   const [tipo, setTipo] = useState<Tipo>('egreso');
+  /*
+    La moneda vive acá y no adentro de `Simple` porque la lista de
+    presupuestos se filtra con ella: solo se descuenta de uno en la misma
+    moneda, y el bloque tiene que cambiar cuando se cambia la moneda arriba.
+  */
+  const [moneda, setMoneda] = useState(principal);
+  const enEstaMoneda = presupuestos.filter((x) => x.moneda === moneda);
 
   /*
     El signo y el color dicen qué pasa con la plata antes de leer la palabra.
@@ -93,7 +105,13 @@ export function Formulario({
       {tipo === 'cambio' ? (
         <Cambio principal={principal} secundaria={secundaria!} />
       ) : (
-        <Simple principal={principal} secundaria={secundaria} tipo={tipo} />
+        <Simple
+          principal={principal}
+          secundaria={secundaria}
+          tipo={tipo}
+          moneda={moneda}
+          setMoneda={setMoneda}
+        />
       )}
 
       <div className="grid gap-3 sm:grid-cols-2">
@@ -120,6 +138,37 @@ export function Formulario({
         )}
       </div>
 
+      {/*
+        De qué presupuesto se descuenta.
+
+        Solo en los egresos, y solo si esta persona ve alguno en la moneda
+        elegida: un presupuesto en pesos no se descuenta con dólares, porque
+        restarlos obligaría a elegir una cotización y el número que saliera no
+        sería ni lo presupuestado ni lo pagado.
+
+        Si no ve ninguno, el bloque no existe. No hay cartel que diga que la obra
+        tiene presupuestos que no le tocan.
+      */}
+      {tipo === 'egreso' && enEstaMoneda.length > 0 && (
+        <div>
+          <label htmlFor="presupuestoId" className={ETIQUETA}>
+            Descontar de{' '}
+            <span className="font-normal text-apagado">(opcional)</span>
+          </label>
+          <select id="presupuestoId" name="presupuestoId" className={CAMPO} defaultValue="">
+            <option value="">No descontar de ningún presupuesto</option>
+            {enEstaMoneda.map((x) => (
+              <option key={x.id} value={x.id}>
+                {x.nombre} — queda {formatear(Number(x.saldo), x.moneda, { pais })}
+              </option>
+            ))}
+          </select>
+          <p className="mt-1.5 text-xs leading-relaxed text-apagado">
+            Baja el saldo de ese presupuesto y le deja una marca al egreso. La marca la ven
+            solo los que tienen acceso al presupuesto.
+          </p>
+        </div>
+      )}
       <div>
         <label htmlFor="comprobante" className={ETIQUETA}>
           Comprobante <span className="font-normal text-apagado">(opcional)</span>
@@ -149,12 +198,15 @@ function Simple({
   principal,
   secundaria,
   tipo,
+  moneda,
+  setMoneda,
 }: {
   principal: string;
   secundaria: string | null;
   tipo: Tipo;
+  moneda: string;
+  setMoneda: (m: string) => void;
 }) {
-  const [moneda, setMoneda] = useState(principal);
   return (
     <div className="grid gap-3 sm:grid-cols-2">
       <div>

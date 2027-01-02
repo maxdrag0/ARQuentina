@@ -10,10 +10,13 @@ import {
   nombreDelTipo,
 } from '@arquentina/core';
 import {
+  marcasDePresupuesto,
   movimientosDe,
   obraPara,
+  resumenDePresupuestos,
   type MovimientoEnLista,
   type ObraConDetalle,
+  type ResumenDePresupuestos,
 } from '@arquentina/db';
 import { Barra, Pantalla, Pestanias, ROTULO, Tarjeta } from '@/components/ui';
 import { IconoFoto, IconoMicrofono, IconoMovimiento } from '@/components/iconos';
@@ -47,9 +50,17 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
   const obra = await obraPara(id, usuario.id);
   if (!obra) notFound();
 
-  const [movimientos, prefs] = await Promise.all([
+  /*
+    Las marcas de presupuesto se piden aparte del libro a propósito: el libro lo
+    ve toda la obra y las marcas no. `marcasDePresupuesto` filtra por
+    `ve_presupuesto` adentro del SQL, así que a quien no tiene acceso le vuelve
+    vacío y sus egresos se dibujan como cualquier otro.
+  */
+  const [movimientos, prefs, resumen, marcas] = await Promise.all([
     movimientosDe(obra.id),
     cookies().then((tarro) => leerPreferencias(tarro.get(COOKIE_PREFERENCIAS)?.value)),
+    resumenDePresupuestos(obra.id, usuario.id),
+    marcasDePresupuesto(obra.id, usuario.id),
   ]);
 
   return (
@@ -65,6 +76,8 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
         <Pestanias obraId={obra.id} activa="obra" comoSoporte={obra.comoSoporte} />
 
         <Saldos obra={obra} />
+
+        <Presupuestos obra={obra} resumen={resumen} />
 
         {/* La pantalla esconde lo que no se puede hacer; la acción lo rechaza igual. */}
         {obra.esAdmin && (
@@ -102,6 +115,7 @@ async function Contenido({ params }: { params: PageProps<'/obras/[id]'>['params'
           movimientos={movimientos}
           puedeAnular={obra.esAdmin}
           verAnuladosInicial={prefs.anulados ?? false}
+          marcas={marcas}
         />
       </Pantalla>
     </>
@@ -181,5 +195,84 @@ function Saldos({ obra }: { obra: ObraConDetalle }) {
         );
       })}
     </Tarjeta>
+  );
+}
+
+/*
+  Los presupuestos, resumidos, con el link a la pantalla entera.
+
+  No hay una quinta solapa arriba porque las cuatro están medidas para entrar a
+  375 px: con cinco le tocan 65 px a cada una y "Materiales" mide 66. Pero lo
+  que decide que esto vaya acá y no en una solapa es otra cosa: a quien no
+  tiene acceso a ningún presupuesto no se le dibuja nada, así que ni se entera
+  de que la obra tiene presupuestos cargados. Una solapa ausente se nota.
+
+  `resumenDePresupuestos` ya filtró por `ve_presupuesto` adentro del SQL. Acá no
+  hay un segundo chequeo: una lista vacía es una lista vacía, sea porque no hay
+  ninguno o porque no le corresponden.
+*/
+function Presupuestos({
+  obra,
+  resumen,
+}: {
+  obra: ObraConDetalle;
+  resumen: ResumenDePresupuestos[];
+}) {
+  const href = `/obras/${obra.id}/presupuestos`;
+
+  if (resumen.length === 0) {
+    /*
+      El creador ve la puerta aunque no haya cargado ninguno: si no, no tiene
+      por dónde entrar. Cualquier otro no ve nada.
+    */
+    if (!obra.esCreador) return null;
+    return (
+      <Link
+        href={href}
+        className="mt-3 flex min-h-11 items-center justify-between gap-2 rounded-md border border-dashed border-linea px-4 transition-colors hover:border-oro"
+      >
+        <span className="text-[13px] text-apagado">Cargar tus presupuestos</span>
+        <span aria-hidden className="text-apagado">
+          ›
+        </span>
+      </Link>
+    );
+  }
+
+  const cuantos = resumen.reduce((t, r) => t + r.cuantos, 0);
+
+  return (
+    <Link href={href} className="mt-3 block">
+      <Tarjeta className="px-4 py-3 transition-colors hover:border-apagado/40">
+        <div className="flex items-baseline justify-between gap-2">
+          <p className={ROTULO}>Presupuestos</p>
+          <span className="shrink-0 text-[11px] tabular-nums text-apagado">
+            {cuantos} · ver ›
+          </span>
+        </div>
+
+        {/* Una línea por moneda y sin total combinado, igual que los saldos. */}
+        <dl className="mt-2 space-y-1.5">
+          {resumen.map((r) => {
+            const saldo = Number(r.saldo);
+            return (
+              <div key={r.moneda} className="flex items-baseline justify-between gap-3">
+                <dt className="text-[13px] text-apagado">
+                  {resumen.length > 1 ? `${r.moneda} · queda` : 'Queda por pagar'}
+                </dt>
+                <dd
+                  className={
+                    'ancho-cifra shrink-0 text-[17px] font-semibold tabular-nums ' +
+                    (saldo < 0 ? 'text-ladrillo' : '')
+                  }
+                >
+                  {formatear(saldo, r.moneda, { pais: obra.pais })}
+                </dd>
+              </div>
+            );
+          })}
+        </dl>
+      </Tarjeta>
+    </Link>
   );
 }

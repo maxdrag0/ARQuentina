@@ -1,7 +1,7 @@
 import { Suspense } from 'react';
 import { notFound, redirect } from 'next/navigation';
 import { diaEn } from '@arquentina/core';
-import { obraPara, rubrosPara } from '@arquentina/db';
+import { obraPara, presupuestosParaElegir, rubrosPara } from '@arquentina/db';
 import { Aviso, Barra, Pantalla } from '@/components/ui';
 import { usuarioActual } from '@/lib/sesion';
 import { Formulario } from './formulario';
@@ -56,7 +56,15 @@ async function Contenido({
     );
   }
 
-  const rubros = await rubrosPara(id);
+  /*
+    Los presupuestos que se le pueden ofrecer. La consulta filtra por
+    `ve_presupuesto` adentro del SQL: a un administrador invitado sin acceso le
+    vuelve vacío y el formulario no dibuja el bloque. No se le dice que existen.
+  */
+  const [rubros, presupuestos] = await Promise.all([
+    rubrosPara(id),
+    presupuestosParaElegir(id, usuario.id),
+  ]);
   /*
     Hoy, para quien está en la obra, no para UTC.
 
@@ -77,6 +85,8 @@ async function Contenido({
           principal={obra.monedaPrincipal}
           secundaria={obra.monedaSecundaria}
           rubros={rubros}
+          presupuestos={presupuestos}
+          pais={obra.pais}
           hoy={hoy}
         />
       </Pantalla>

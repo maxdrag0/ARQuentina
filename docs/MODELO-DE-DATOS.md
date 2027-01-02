@@ -241,12 +241,108 @@ Con la decisión de que todos ven todo, quedan dos roles.
 | Pedirle cosas al bot | sí | solo consultas |
 | Cargar plata por el bot | sí | no |
 | Archivar la obra | solo quien la creó | no |
+| Ver los presupuestos | solo con acceso a cada uno | solo con acceso a cada uno |
+| Crear presupuestos y cargar adicionales | solo quien la creó | no |
+| Descontar un egreso de un presupuesto | sí, si lo ve | no |
 
 Un miembro no escribe nada. Ve todo y no toca nada, ni siquiera para dar una tarea por terminada: eso lo hace un administrador. Queda registrado quién la cerró y cuándo.
 
 La consecuencia hay que tenerla presente: el plomero termina el trabajo y le avisa al arquitecto por afuera, y el arquitecto la cierra. Si más adelante eso molesta, la salida sin romper el modelo es que el miembro pueda *proponer* que una tarea está lista y el administrador la confirme de un toque.
 
 La tabla se escribe una sola vez, en `packages/core/permisos.ts`, y la usan la API, la web y el celular. La interfaz esconde lo que no se puede hacer; la API lo rechaza igual, porque esconder un botón no es un permiso.
+
+## Presupuestos
+
+Dos cosas distintas se llamaban «presupuesto». La que ya existía es **el dinero
+disponible** de la obra: plata que entró, vive en el libro de movimientos y la ve
+toda la obra. Un **presupuesto**, de acá en más, es lo que algo va a costar
+—plomería, electricidad, honorarios, adicionales— y es privado de quien creó la obra.
+
+```
+presupuestos            id, obra_id, nombre, moneda, visible_para_todos, orden
+presupuesto_renglones   presupuesto_id, tipo, monto, motivo, fecha, anulado_*
+presupuesto_accesos     presupuesto_id, usuario_id, dado_por
+presupuesto_imputaciones  movimiento_id (PK), presupuesto_id
+```
+
+No tocan `saldos_obra` ni entran al libro. Si entraran, la caja diría que hay plata
+que nadie puso: un presupuesto es una promesa, no un movimiento.
+
+### Los renglones, y por qué no hay una columna `costo`
+
+Un presupuesto nace con un renglón `original` y cambia agregando renglones, nunca
+pisando un número:
+
+| tipo | qué es | signo |
+|---|---|---|
+| `original` | lo que se presupuestó al principio. Uno solo vivo, lo impone un índice único | positivo |
+| `ajuste` | un adicional (positivo) o una quita (negativo). Los que haga falta | cualquiera |
+| `pagado_antes` | lo que ya estaba pagado al cargarlo en la app. No cambia el costo | positivo |
+
+El signo del `ajuste` decide si es adicional o quita; no hacen falta dos valores en el
+enum. Llevar ese registro es para lo que existen los presupuestos: con una columna
+`costo` que se actualiza, el adicional desaparece y al mes siguiente nadie sabe que
+esos 300.000 entraron después ni por qué.
+
+### El saldo se calcula, no se guarda
+
+La vista `presupuesto_saldos` da los tres números:
+
+```
+costo  = suma de los renglones original y ajuste, sin los anulados
+pagado = renglones pagado_antes + los egresos imputados, sin los anulados
+saldo  = costo − pagado
+```
+
+Si el saldo fuera una columna, anular un egreso imputado la dejaría mal para siempre:
+el egreso ya no está en el libro pero el presupuesto seguiría descontado, y nadie se
+enteraría. Calculado, el saldo vuelve solo.
+
+Puede quedar en negativo y la pantalla lo muestra en rojo, igual que la caja. En una
+obra se paga de más y después se negocia el adicional: un número que se niega a ser
+negativo esconde justo eso.
+
+### Quién ve qué
+
+El permiso es **de cada presupuesto**, no de la obra. Eso es lo que permite mostrarle
+plomería al cliente y esconderle los honorarios; con un permiso por obra, o ve todo o
+no ve nada, y el caso que importa —los honorarios— se queda sin cubrir.
+
+`ve_presupuesto(presupuesto, usuario)` abre tres puertas, y hay que estar en la obra
+para cruzar cualquiera: lo creó la obra quien pregunta, el presupuesto está abierto a
+todos, o le dieron acceso a ese presupuesto.
+
+`administra_presupuestos(obra, usuario)` es más angosta: solo quien creó la obra, y
+solo si además es administrador efectivo. Sin lo segundo seguiría cargando adicionales
+en una obra congelada por baja de plan.
+
+**Soporte no los ve.** `soporte_abrio` le da las pantallas de la obra como
+administrador durante una hora, que es lo que hace falta cuando alguien escribe porque
+un número de la caja está mal. Los honorarios de un arquitecto no son ese número. Si
+hace falta, el creador da acceso; que se lo tenga que dar es la diferencia.
+
+### La imputación está en su propia tabla
+
+El libro de movimientos lo ve toda la obra; de qué presupuesto se descuenta un egreso,
+no. Si el vínculo fuera una columna de `movimientos`, cada lectura del libro se
+llevaría el dato puesto y esconderlo dependería de que cada consulta se acuerde de
+borrarlo. En una tabla aparte hay que pedirlo con un join, y el join lleva el chequeo
+de acceso adentro: **lo que no se pide, no se ve.**
+
+La clave primaria está en `movimiento_id`: un egreso descuenta de un presupuesto, no de
+dos. El monto no se guarda, sale del movimiento. Un trigger diferido exige que sean de
+la misma obra, que el movimiento sea un egreso y que esté en la moneda del presupuesto.
+
+### Invariantes que hay que testear
+
+- Un administrador invitado no ve ni crea presupuestos, aunque administre todo lo demás.
+- Abrir uno a todos no abre los otros.
+- Sacarle el acceso a alguien lo deja afuera en el acto.
+- No se le da acceso a quien no está en la obra.
+- Anular un egreso imputado devuelve el saldo del presupuesto.
+- Un egreso en otra moneda no se imputa.
+- Quien no ve el presupuesto no ve la marca del egreso en el libro.
+- Pasarse del saldo no es un error: queda en negativo.
 
 ## Límites del plan
 
